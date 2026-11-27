@@ -1,0 +1,16 @@
+{
+  "name": "rajah-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Serveur familial facultatif de Rajah : synchronisation chiffrée de bout en bout + coach IA (Claude).",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0"
+  }
+}
