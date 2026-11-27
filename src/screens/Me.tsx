@@ -10,7 +10,7 @@ import { NUTRIENTS, MICROS, needs, totals } from '../lib/nutrition'
 import { levelOf, streak, weekStats } from '../lib/game'
 import { weakest } from '../lib/coach'
 import { remindersIcs, shareFile } from '../lib/export'
-import { aiMode, freeText, NOTE_LABELS, resetAiMode, serverUrl, type AiMode } from '../lib/ai'
+import { aiMode, apiKey, freeText, NOTE_LABELS, resetAiMode, serverUrl, setApiKey, testApiKey, type AiMode } from '../lib/ai'
 import { connect, mergeShared, pullShared, pullVault } from '../lib/sync'
 import type { GoalId, NutrientKey, ProfileData, Reminder } from '../lib/types'
 
@@ -457,6 +457,33 @@ function Sync() {
   )
 }
 
+export function KeyCard({ onChange }: { onChange?: () => void }) {
+  const [key, setKey] = useState(apiKey())
+  const [state, setState] = useState<'' | 'test' | 'ok' | string>(apiKey() ? 'ok' : '')
+  const save = async () => {
+    setApiKey(key)
+    if (!key.trim()) { setState(''); onChange?.(); return }
+    setState('test')
+    const r = await testApiKey()
+    if (r === true) { setState('ok'); useApp.getState().showToast('Coach IA activé !', '✨') }
+    else { setState(r); setApiKey('') }
+    onChange?.()
+  }
+  return (
+    <div className="card stack">
+      <div className="h3">✨ Activer le vrai coach IA</div>
+      <div className="small muted">Colle ici une clé Claude (elle commence par <code>sk-ant-</code>). Rajah devient alors un vrai coach : réponses sur mesure, analyse des photos d’assiette, menus et bilans rédigés. La clé reste uniquement sur ce téléphone.</div>
+      <input className="input" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="sk-ant-…" />
+      <div className="row">
+        <button className="btn sm grow" onClick={save} disabled={state === 'test'}>{state === 'test' ? 'Vérification…' : 'Enregistrer'}</button>
+        {apiKey() && <button className="btn sm white" onClick={() => { setKey(''); setApiKey(''); setState(''); onChange?.() }}>Retirer</button>}
+      </div>
+      {state === 'ok' && apiKey() && <div className="small" style={{ color: 'var(--sage-d, #5d7a58)' }}>✅ Coach IA actif sur ce téléphone.</div>}
+      {state && state !== 'ok' && state !== 'test' && <div className="small" style={{ color: 'var(--rose-d)' }}>{state}</div>}
+    </div>
+  )
+}
+
 function About() {
   const [mode, setMode] = useState<AiMode | '…'>('…')
   const [url, setUrl] = useState(serverUrl())
@@ -468,7 +495,7 @@ function About() {
     ['🌍', 'Open Food Facts', 'Recherche de produits et code-barres', 'Internet, aucune clé'],
     ['📷', 'Scanner de code-barres', 'Caméra de l’iPhone', 'Autorisation caméra'],
     ['🎙️', 'Dictée vocale', 'Reconnaissance vocale du navigateur ou micro du clavier', 'Aucune clé'],
-    ['✦', 'Coach IA, photo d’assiette, analyse fine, bilans IA', 'Claude (Anthropic)', 'Aperçu claude.ai ou serveur Rajah + ANTHROPIC_API_KEY'],
+    ['✦', 'Coach IA, photo d’assiette, analyse fine, bilans IA', 'Claude (Anthropic)', 'Clé Claude (ci-dessous) ou serveur Rajah'],
     ['🔄', 'Synchronisation entre iPhone', 'Serveur Rajah familial (facultatif)', 'Serveur + code d’invitation'],
   ]
   return (
@@ -478,7 +505,7 @@ function About() {
         <div className="grow"><div className="h3">Rajah 🐾</div><div className="small muted">En souvenir d’un chat très aimé, pour veiller sur Laurence et Elena.</div></div>
       </div>
       <div className="card">
-        <div className="row between" style={{ marginBottom: 6 }}><div className="h3">Connexions</div>{mode !== '…' && (mode === 'local' ? <span className="pill">IA : hors-ligne</span> : <ApiPill label={mode === 'claude' ? 'IA : Claude' : 'IA : serveur'} />)}</div>
+        <div className="row between" style={{ marginBottom: 6 }}><div className="h3">Connexions</div>{mode !== '…' && (mode === 'local' ? <span className="pill">IA : hors-ligne</span> : <ApiPill label={mode === 'claude' ? 'IA : Claude' : mode === 'key' ? 'IA : Claude (clé)' : 'IA : serveur'} />)}</div>
         {rows.map(([e, t, d, k]) => (
           <div key={t} className="list-row small" style={{ alignItems: 'flex-start' }}>
             <span style={{ fontSize: 18 }}>{e}</span>
@@ -487,6 +514,7 @@ function About() {
           </div>
         ))}
       </div>
+      <KeyCard onChange={() => aiMode().then(setMode)} />
       <div className="card stack">
         <div className="h3">Serveur Rajah (facultatif)</div>
         <div className="small muted">Adresse du serveur qui active le coach IA et la synchronisation. La clé API reste sur le serveur, jamais dans l’app.</div>

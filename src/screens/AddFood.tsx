@@ -31,11 +31,13 @@ function SearchTab({ onPick }: { onPick: (f: Food, extra?: Partial<Draft>) => vo
   const [online, setOnline] = useState<(Food & { brand?: string; image?: string; nutriscore?: string })[]>([])
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
-  const local = q.length > 1 ? searchFoods(q, data!.customFoods, 20) : []
+  const [more, setMore] = useState(false)
+  const local = q.length > 1 ? searchFoods(q, data!.customFoods, more ? 80 : 25) : []
   const recents = data!.recent.map((n) => [...data!.customFoods, ...FOODS].find((f) => f.name === n)).filter(Boolean) as Food[]
   const favs = data!.favoritesFoods.map((n) => [...data!.customFoods, ...FOODS].find((f) => f.name === n)).filter(Boolean) as Food[]
   useEffect(() => {
     setOnline([])
+    setMore(false)
   }, [q])
   const searchOff = async () => {
     setLoading(true)
@@ -54,16 +56,26 @@ function SearchTab({ onPick }: { onPick: (f: Food, extra?: Partial<Draft>) => vo
         <>
           {favs.length > 0 && <><div className="eyebrow">⭐ Favoris</div><div className="chips">{favs.map((f) => <button key={f.id} className="chip" onClick={() => onPick(f)}>{f.name}</button>)}</div></>}
           {recents.length > 0 && <><div className="eyebrow">Récents</div><div className="chips">{recents.slice(0, 10).map((f) => <button key={f.id} className="chip" onClick={() => onPick(f)}>{f.name}</button>)}</div></>}
+          <div className="eyebrow">Par famille</div>
+          <div className="grid3" style={{ gap: 8 }}>
+            {[['🍗', 'Viandes', 'viande'], ['🐟', 'Poissons', 'poisson'], ['🥚', 'Œufs', 'oeuf'], ['🥦', 'Légumes', 'legume'], ['🍎', 'Fruits', 'fruit'], ['🍝', 'Féculents', 'feculent'], ['🧀', 'Fromages', 'fromage'], ['🥛', 'Laitages', 'laitage'], ['🍰', 'Desserts', 'dessert'], ['🍲', 'Plats', 'plat'], ['🥖', 'Pains', 'pain'], ['🥤', 'Boissons', 'boisson']].map(([e, l, k]) => (
+              <button key={k} className="card pressable center" style={{ padding: '10px 4px', boxShadow: 'none' }} onClick={() => setQ(k)}>
+                <div style={{ fontSize: 26 }}>{e}</div><div className="tiny bold">{l}</div>
+              </button>
+            ))}
+          </div>
           <div className="eyebrow">Idées</div>
           <div className="chips">{['Œuf', 'Yaourt nature', 'Banane', 'Pain complet', 'Riz blanc cuit', 'Lentilles cuites', 'Saumon cuit', 'Soupe de légumes'].map((n) => { const f = FOODS.find((x) => x.name === n)!; return <button key={n} className="chip" onClick={() => onPick(f)}>{n}</button> })}</div>
         </>
       )}
       {local.map((f) => (
         <button key={f.id} className="list-row" onClick={() => onPick(f)}>
-          <div className="grow"><div className="bold small">{f.name}</div><div className="tiny muted">{f.cat} · {f.portionLabel} ({f.portion} g){data!.settings.showCalories && f.per100.kcal !== undefined ? ` · ${f.per100.kcal} kcal/100 g` : ''}</div></div>
+          <div className="grow"><div className="bold small">{f.name}</div><div className="tiny muted">{f.cat} · {f.portionLabel === `${f.portion} g` ? f.portionLabel : `${f.portionLabel} (${f.portion} g)`}{data!.settings.showCalories && f.per100.kcal !== undefined ? ` · ${f.per100.kcal} kcal/100 g` : ''}</div></div>
           <span className="pill real">CIQUAL</span>
         </button>
       ))}
+      {local.length >= 25 && !more && <button className="link small center" onClick={() => setMore(true)}>Voir plus de résultats</button>}
+      {q.length > 1 && !local.length && <div className="small muted center">Rien dans la table CIQUAL pour « {q} ». Essaie un autre mot, l’onglet 💬 Décrire, ou un produit du commerce :</div>}
       {q.length > 1 && (
         <button className="btn soft block" onClick={searchOff} disabled={loading}>
           {loading ? 'Recherche…' : '🌍 Chercher un produit du commerce (Open Food Facts)'}

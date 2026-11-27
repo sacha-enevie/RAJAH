@@ -5,6 +5,7 @@ import { badgeById, badgeChecks, buildSnapshot, levelOf, XP } from './lib/game'
 import { loadShared, loadVault, saveShared, saveVault, deleteVault, requestPersistence } from './lib/storage'
 import type { DayLog, ProfileData, ProfileId, SharedSpace } from './lib/types'
 import { syncAfterSave } from './lib/sync'
+import { funLine } from './lib/fun'
 
 export const PROFILES: { id: ProfileId; name: string; color: string; soft: string; emoji: string; test?: boolean }[] = [
   { id: 'laurence', name: 'Laurence', color: '#8FA98A', soft: '#E4ECDF', emoji: '🌻' },
@@ -124,7 +125,7 @@ export const useApp = create<State>((setState, get) => {
     const lvBefore = before ? levelOf(before.xp).level : 1
     const lvAfter = levelOf(d.xp).level
     if (lvAfter > lvBefore) {
-      setTimeout(() => get().celebrate({ emoji: '🌳', title: `Niveau ${lvAfter} !`, text: 'Ton jardin grandit, Rajah ronronne de fierté.', big: true }), 300)
+      setTimeout(() => get().celebrate({ emoji: '🌳', title: `Niveau ${lvAfter} !`, text: funLine('levelup', d.id, 0.35) ?? 'Ton jardin grandit, Rajah ronronne de fierté.', big: true }), 300)
     } else if (newBadges.length) {
       const b = badgeById(newBadges[0])
       if (b) setTimeout(() => get().celebrate({ emoji: b.emoji, title: `Badge « ${b.name} »`, text: b.desc }), 300)

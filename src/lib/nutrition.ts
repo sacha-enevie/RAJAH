@@ -1,4 +1,4 @@
-import { FOODS, slug } from '../data/foods'
+import { FOODS, isCommon, slug } from '../data/foods'
 import type { DayLog, Entry, Food, NutrientKey, ProfileData } from './types'
 
 export const NUTRIENTS: Record<NutrientKey, { label: string; unit: string; short?: string; kind: 'macro' | 'micro' | 'limit' }> = {
@@ -120,27 +120,72 @@ export const fmt = (v: number | undefined, unit = '') => {
 
 const norm = (s: string) => slug(s).replace(/-/g, ' ')
 
-/** Recherche locale tolérante (accents, pluriels, synonymes) */
+/** Mots généraux → aliments qu'on s'attend à voir (« viande » doit trouver poulet, bœuf…) */
+const SYNONYMS: Record<string, string[]> = {
+  viande: ['poulet', 'boeuf', 'steak', 'porc', 'veau', 'agneau', 'dinde', 'jambon', 'canard', 'lapin', 'viande'],
+  volaille: ['poulet', 'dinde', 'canard', 'pintade'],
+  poisson: ['saumon', 'cabillaud', 'thon', 'sardine', 'colin', 'truite', 'maquereau', 'poisson'],
+  fruit: ['pomme', 'banane', 'orange', 'fraise', 'kiwi', 'poire', 'raisin', 'mangue'],
+  legume: ['carotte', 'tomate', 'courgette', 'brocoli', 'haricot vert', 'epinard', 'salade', 'poivron'],
+  laitage: ['yaourt', 'fromage blanc', 'skyr', 'lait'],
+  fromage: ['comte', 'camembert', 'mozzarella', 'emmental', 'chevre', 'feta', 'fromage'],
+  feculent: ['pates', 'riz', 'pomme de terre', 'semoule', 'quinoa', 'pain'],
+  dessert: ['yaourt', 'compote', 'gateau', 'glace', 'mousse', 'creme dessert', 'tarte'],
+  boisson: ['eau', 'cafe', 'the', 'jus', 'lait', 'soda'],
+  plat: ['lasagnes', 'hachis', 'ratatouille', 'couscous', 'gratin', 'pizza', 'quiche', 'blanquette', 'boeuf bourguignon', 'paella', 'tajine', 'chili'],
+  petit: ['petit pois', 'petit suisse', 'petit pain'],
+  steack: ['steak'],
+  oeufs: ['oeuf'],
+  frite: ['frites'],
+}
+
+interface Indexed { name: string; words: string[]; cat: string; alias: string[] }
+const INDEX = new WeakMap<Food, Indexed>()
+const indexed = (f: Food): Indexed => {
+  let x = INDEX.get(f)
+  if (!x) {
+    const name = norm(f.name)
+    x = { name, words: name.split(' '), cat: norm(f.cat ?? ''), alias: (f.aliases ?? []).map(norm) }
+    INDEX.set(f, x)
+  }
+  return x
+}
+const stem = (w: string) => (w.length > 3 ? w.replace(/(s|x)$/, '') : w)
+
+/** Recherche tolérante : accents, pluriels, ordre des mots, catégories et synonymes */
 export function searchFoods(q: string, extra: Food[] = [], limit = 30): Food[] {
   const n = norm(q).trim()
   if (!n) return []
-  const words = n.split(' ').filter(Boolean)
+  const words = n.split(' ').filter(Boolean).map(stem)
+  const syn = words.length === 1 ? (SYNONYMS[words[0]] ?? []) : []
   const scored: { f: Food; s: number }[] = []
   for (const f of [...extra, ...FOODS]) {
-    const names = [f.name, ...(f.aliases ?? [])].map(norm)
+    const x = indexed(f)
     let best = 0
-    for (const name of names) {
+    for (const name of [x.name, ...x.alias]) {
       let s = 0
       if (name === n) s = 100
-      else if (name.startsWith(n)) s = 80
-      else if (name.includes(n)) s = 60
+      else if (name.startsWith(n)) s = 85
       else {
-        const hit = words.filter((w) => name.includes(w.replace(/s$/, ''))).length
-        if (hit) s = 20 + (hit / words.length) * 30
+        const nw = name.split(' ')
+        const hits = words.filter((w) => nw.some((v) => v.startsWith(w))).length
+        if (hits === words.length) s = nw[0].startsWith(words[0]) ? 75 : 60
+        else if (name.includes(n)) s = 50
+        else if (hits) s = 15 + (hits / words.length) * 30
       }
       best = Math.max(best, s)
     }
-    if (best > 0) scored.push({ f, s: best - f.name.length * 0.05 })
+    // synonymes : « viande » → poulet, bœuf…
+    if (best < 40 && syn.length) {
+      const k = syn.findIndex((w) => x.name.startsWith(w) || x.words[0] === w)
+      if (k >= 0) best = 45 - k * 0.5
+    }
+    // catégorie : « viande » → toute la catégorie viandes
+    if (best < 30 && words.every((w) => x.cat.includes(w))) best = 30
+    if (best > 0) {
+      const common = isCommon(f) || f.source === 'perso' ? 12 : 0
+      scored.push({ f, s: best + common - x.name.length * 0.12 })
+    }
   }
   return scored.sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.f)
 }

@@ -1,7 +1,8 @@
 // Coach IA « Rajah ». Trois façons de joindre Claude, dans cet ordre :
 // 1. l'aperçu publié sur claude.ai (capacité « sample », sans clé, sur le compte de la personne qui regarde) ;
 // 2. le serveur Rajah (dossier /server) qui garde la clé ANTHROPIC_API_KEY côté serveur ;
-// 3. sinon, un coach local (règles + base de recettes) qui fonctionne hors-ligne.
+// 3. une clé API Claude collée dans l'app (Mon espace → À propos), gardée uniquement sur ce téléphone ;
+// 4. sinon, un coach local (règles + base de recettes) qui fonctionne hors-ligne.
 
 import { lastDays } from './dates'
 import { MICROS, NUTRIENTS, needs, totals } from './nutrition'
@@ -33,11 +34,80 @@ export const serverUrl = () => {
   }
 }
 
-export type AiMode = 'claude' | 'server' | 'local'
+export const apiKey = () => {
+  try {
+    return localStorage.getItem('rajah:apikey') ?? ''
+  } catch {
+    return ''
+  }
+}
+export const setApiKey = (k: string) => {
+  try {
+    if (k.trim()) localStorage.setItem('rajah:apikey', k.trim())
+    else localStorage.removeItem('rajah:apikey')
+  } catch {
+    /* stockage indisponible */
+  }
+  resetAiMode()
+}
+
+export const CLAUDE_MODEL = 'claude-opus-5-5'
+type Client = import('@anthropic-ai/sdk').default
+let clientPromise: Promise<Client> | undefined
+let clientKey = ''
+function client(): Promise<Client> {
+  const key = apiKey()
+  if (!clientPromise || clientKey !== key) {
+    clientKey = key
+    // chargé seulement si une clé est configurée
+    clientPromise = import('@anthropic-ai/sdk').then(({ default: Anthropic }) => new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true }))
+  }
+  return clientPromise
+}
+
+type Turn = { role: 'user' | 'assistant'; content: string }
+async function keyChat(system: string, messages: Turn[], onText?: (t: string) => void): Promise<string> {
+  const c = await client()
+  const stream = c.messages.stream({ model: CLAUDE_MODEL, max_tokens: 2000, system, messages, output_config: { effort: 'low' } })
+  if (onText) stream.on('text', (_delta, snapshot) => onText(snapshot))
+  const msg = await stream.finalMessage()
+  if (msg.stop_reason === 'refusal') return 'Je préfère ne pas répondre à cette question. Parles-en à un professionnel de santé. 🐾'
+  return msg.content.map((b) => (b.type === 'text' ? b.text : '')).join('')
+}
+async function keyFoods(prompt: string, image?: Blob): Promise<unknown> {
+  const c = await client()
+  const content: import('@anthropic-ai/sdk').default.Messages.ContentBlockParam[] = []
+  if (image) content.push({ type: 'image', source: { type: 'base64', media_type: (image.type || 'image/jpeg') as 'image/jpeg', data: await blobToB64(image) } })
+  content.push({ type: 'text', text: prompt })
+  const msg = await c.messages.create({
+    model: CLAUDE_MODEL, max_tokens: 3000, messages: [{ role: 'user', content }],
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: FOOD_SCHEMA } },
+  })
+  const text = msg.content.map((b) => (b.type === 'text' ? b.text : '')).join('')
+  try {
+    return JSON.parse(text)
+  } catch {
+    return { items: [] }
+  }
+}
+
+/** Vérifie une clé collée par l'utilisatrice (un tout petit message) */
+export async function testApiKey(): Promise<true | string> {
+  try {
+    await keyChat('Réponds seulement « miaou ».', [{ role: 'user', content: 'Test' }])
+    return true
+  } catch (e) {
+    const st = (e as { status?: number }).status
+    return st === 401 ? 'Clé refusée : vérifie qu’elle est bien copiée en entier.' : st === 402 || st === 400 ? 'Le compte Claude n’a pas encore de crédit (console.anthropic.com → Billing).' : 'Connexion impossible pour le moment.'
+  }
+}
+
+export type AiMode = 'claude' | 'server' | 'key' | 'local'
 let modeCache: AiMode | undefined
 export async function aiMode(): Promise<AiMode> {
   if (modeCache) return modeCache
   if (await getSample()) return (modeCache = 'claude')
+  if (apiKey()) return (modeCache = 'key')
   const url = serverUrl()
   if (url) {
     try {
@@ -113,6 +183,12 @@ async function serverCall(body: Record<string, unknown>) {
   return r.json() as Promise<{ text?: string; json?: unknown }>
 }
 
+const trimTurns = (t: Turn[]) => {
+  const out = [...t]
+  while (out.length && out[0].role !== 'user') out.shift()
+  return out
+}
+
 export async function chat(p: ProfileData, history: ChatMsg[], onText?: (t: string) => void): Promise<string> {
   const mode = await aiMode()
   const recent = history.slice(-12).map((m) => ({ role: m.role, content: m.text }))
@@ -124,6 +200,7 @@ export async function chat(p: ProfileData, history: ChatMsg[], onText?: (t: stri
     const res = await sample(turns, { onText: ({ text }: { text: string }) => onText?.(text), cache: false })
     return res.text
   }
+  if (mode === 'key') return keyChat(`${SAFETY}\n\nContexte de l'utilisatrice :\n${profileContext(p)}`, trimTurns(recent), onText)
   if (mode === 'server') {
     const res = await serverCall({ task: 'chat', system: `${SAFETY}\n\nContexte de l'utilisatrice :\n${profileContext(p)}`, messages: recent })
     return res.text ?? ''
@@ -180,6 +257,7 @@ export async function analyzePhoto(image: Blob): Promise<AiFood[]> {
     const sample = (await getSample())!
     return toItems(await sample.json(`Voici la photo d'une assiette. ${FOOD_PROMPT}`, { images: [image] }))
   }
+  if (mode === 'key') return toItems(await keyFoods(`Voici la photo d'une assiette. ${FOOD_PROMPT}`, image))
   if (mode === 'server') {
     const data = await blobToB64(image)
     return toItems((await serverCall({ task: 'foods', prompt: `Voici la photo d'une assiette. ${FOOD_PROMPT}`, image: { data, media_type: image.type || 'image/jpeg' }, schema: FOOD_SCHEMA })).json)
@@ -191,6 +269,7 @@ export async function analyzeText(text: string): Promise<AiFood[]> {
   const mode = await aiMode()
   const prompt = `Repas décrit par l'utilisatrice : « ${text} ». ${FOOD_PROMPT}`
   if (mode === 'claude') return toItems(await (await getSample())!.json(prompt))
+  if (mode === 'key') return toItems(await keyFoods(prompt))
   if (mode === 'server') return toItems((await serverCall({ task: 'foods', prompt, schema: FOOD_SCHEMA })).json)
   throw new Error('local')
 }
@@ -199,6 +278,7 @@ export async function freeText(p: ProfileData, instruction: string, onText?: (t:
   const mode = await aiMode()
   const prompt = `${SAFETY}\n\nContexte de l'utilisatrice :\n${profileContext(p)}\n\n${instruction}`
   if (mode === 'claude') return (await (await getSample())!(prompt, { onText: ({ text }: { text: string }) => onText?.(text) })).text
+  if (mode === 'key') return keyChat(SAFETY + '\n\n' + profileContext(p), [{ role: 'user', content: instruction }], onText)
   if (mode === 'server') return (await serverCall({ task: 'chat', system: SAFETY + '\n\n' + profileContext(p), messages: [{ role: 'user', content: instruction }] })).text ?? ''
   throw new Error('local')
 }

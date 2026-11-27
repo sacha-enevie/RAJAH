@@ -1,3 +1,5 @@
+import { withFun } from '../lib/fun'
+import { useNav } from '../nav'
 import { useEffect, useRef, useState } from 'react'
 import { useApp, XP } from '../store'
 import { Header } from './Today'
@@ -12,10 +14,10 @@ import type { ChatMsg } from '../lib/types'
 
 function ModePill({ mode }: { mode: AiMode }) {
   if (mode === 'local') return <span className="pill">● Coach hors-ligne</span>
-  return <ApiPill label={mode === 'claude' ? 'IA Claude' : 'IA via serveur'} />
+  return <ApiPill label={mode === 'server' ? 'IA via serveur' : 'IA Claude'} />
 }
 
-const SUGGESTED = ['Que manger ce soir ?', 'Comment avoir plus d’énergie ?', 'Des idées de collations ?', 'Où trouver du fer ?', 'Une recette avec des lentilles ?', 'Comment limiter les ballonnements ?']
+const SUGGESTED = ['Une idée pour ce soir ?', 'Mon bilan de la semaine', 'Une recette avec des courgettes ?', 'Des idées de goûter ?', 'Comment avoir plus d’énergie ?', 'Où trouver du fer ?', 'Comment mieux dormir ?', 'Comment limiter les ballonnements ?']
 
 function Chat({ mode }: { mode: AiMode }) {
   const { data, update } = useApp()
@@ -38,7 +40,7 @@ function Chat({ mode }: { mode: AiMode }) {
     try {
       answer = await chat(data!, [...msgs, userMsg], (t) => setStream(t))
     } catch {
-      answer = localAnswer(data!, q)
+      answer = withFun(localAnswer(data!, q), /stress|anxi|angoiss/i.test(q) ? 'stress' : 'coach', data!.id, 0.18)
       local = true
     }
     setStream('')
@@ -69,7 +71,7 @@ function Chat({ mode }: { mode: AiMode }) {
         <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Écris à Rajah…" style={{ boxShadow: 'var(--shadow)' }} />
         <button className="btn" type="submit" disabled={busy || !text.trim()} aria-label="Envoyer">➤</button>
       </form>
-      <div className="tiny faint center">{mode === 'local' ? 'Mode hors-ligne : réponses simples préparées par Rajah. Le coach IA complet s’active avec une connexion IA (Réglages → À propos).' : 'Rajah est une IA : il peut se tromper et ne remplace pas un professionnel de santé.'}
+      <div className="tiny faint center"> {mode === 'local' ? <>Rajah répond avec ses propres connaissances et tes données. Pour un vrai coach IA : <button className="link tiny" onClick={() => useNav.getState().openMe('about')}>activer avec une clé Claude</button>.</> : 'Rajah est une IA : il peut se tromper et ne remplace pas un professionnel de santé.'}
         {msgs.length > 0 && <> · <button className="link tiny" onClick={() => update((d) => (d.chat = []))}>Effacer</button></>}
       </div>
     </div>

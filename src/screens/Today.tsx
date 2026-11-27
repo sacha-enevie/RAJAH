@@ -5,6 +5,7 @@ import { Rajah } from '../components/Rajah'
 import { Bar, MultiRing, Ring, ENERGY, MOODS } from '../components/ui'
 import { dkey, frDate, greeting, dayOfYear, weekKey } from '../lib/dates'
 import { MEALS, MICROS, NUTRIENTS, fmt, needs, suggestions, totals } from '../lib/nutrition'
+import { funLine } from '../lib/fun'
 import { goalLabel, mainGoal, mealNow, missions } from '../lib/missions'
 import { challengeAutoDone, dailyChallenge, levelName, levelOf, streak, weeklyChallenges } from '../lib/game'
 import { encouragement, tipOfDay } from '../lib/coach'
@@ -51,7 +52,7 @@ function WaterCard() {
       if (before < goal && before + ml >= goal) {
         award('waterGoal', XP.waterGoal)
         fireConfetti()
-        useApp.getState().showToast('Objectif d’eau atteint ! Rajah ronronne 💧', '🎉')
+        useApp.getState().showToast(funLine('water', data!.id, 0.4) ?? 'Objectif d’eau atteint ! Rajah ronronne 💧', '🎉')
       }
     }
   }
@@ -331,6 +332,7 @@ function CheersCard() {
         <div className="grow">
           <div className="eyebrow">De la part de {profileMeta(c.from).name}</div>
           <div className="bold">{c.text}</div>
+          {c.from === 'laurence' && funLine('cheer', data!.id, 0.5) && <div className="tiny muted">{funLine('cheer', data!.id, 0.5)}</div>}
         </div>
         <button className="btn sm white" onClick={() => updateShared((s) => s.cheers.forEach((x) => x.to === data!.id && (x.seen = true)))}>Merci 💛</button>
       </div>
@@ -398,7 +400,7 @@ function GoalCard() {
   useEffect(() => {
     if (all && !data!.days[dkey()]?.xpEvents?.['missions']) {
       award('missions', 25)
-      celebrate({ emoji: '🌟', title: 'Missions du jour réussies !', text: 'Ton objectif avance, ton jardin aussi. Rajah est fier de toi.' })
+      celebrate({ emoji: '🌟', title: 'Missions du jour réussies !', text: funLine('missions', data!.id, 0.4) ?? 'Ton objectif avance, ton jardin aussi. Rajah est fier de toi.' })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all])

@@ -158,9 +158,55 @@ const LOCAL: Food[] = RAW.trim()
     }
   })
 
-// Table CIQUAL complète si elle a été importée (scripts/import-ciqual.mjs)
-const FULL = Object.values(import.meta.glob('./ciqual-full.json', { eager: true, import: 'default' }))[0] as Food[] | undefined
 const localNames = new Set(LOCAL.map((f) => slug(f.name)))
-export const FOODS: Food[] = [...LOCAL, ...(FULL ?? []).filter((f) => !localNames.has(slug(f.name)))]
+/** Aliments courants intégrés, puis (chargée en arrière-plan) la table CIQUAL complète de l'ANSES */
+export const FOODS: Food[] = [...LOCAL]
+export const isCommon = (f: Food) => localNames.has(slug(f.name))
+
+const TAG_RULES: [string, RegExp][] = [
+  ['viande', /\b(viande|poulet|boeuf|bœuf|porc|veau|agneau|dinde|canard|jambon|lapin|mouton|saucisse|saucisson|lard|steak|merguez|chipolata|pintade|oie|caille|foie|rillettes|pâté|chorizo|bacon)/i],
+  ['porc', /\b(porc|jambon|lard|lardons|saucisson|chorizo|rillettes|andouill|bacon|chipolata|boudin)/i],
+  ['poisson', /\b(poisson|saumon|thon|cabillaud|colin|merlu|sardine|maquereau|truite|sole|bar|dorade|hareng|anchois|lieu|églefin|flétan|surimi)/i],
+  ['crustaces', /\b(crevette|crabe|homard|langoust|écrevisse|crustacé)/i],
+  ['lactose', /\b(lait|fromage|yaourt|yogourt|crème|beurre|emmental|comté|camembert|mozzarella|brie|feta|chèvre|roquefort|raclette|gruyère|fromage blanc|petit-suisse|béchamel|glace)/i],
+  ['gluten', /\b(blé|pain|pâtes|farine|biscuit|gâteau|semoule|couscous|viennoiserie|croissant|pizza|brioche|crêpe|tarte|quiche|seigle|orge|boulgour|chapelure|biscotte|cake|muffin|gaufre)/i],
+  ['oeuf', /\b(œuf|oeuf|omelette|mayonnaise)/i],
+  ['arachide', /\b(arachide|cacahu)/i],
+  ['fruits-a-coque', /\b(noix|amande|noisette|pistache|cajou|macadamia|pécan)/i],
+  ['soja', /\b(soja|tofu|tempeh|edamame)/i],
+]
+const COLOR_RULES: [string, RegExp][] = [
+  ['rouge', /tomate|fraise|framboise|cerise|poivron rouge|radis|betterave|pastèque|grenade|groseille/i],
+  ['orange', /carotte|orange|abricot|mangue|potiron|courge|patate douce|melon|mandarine|clémentine|pêche/i],
+  ['jaune', /banane|ananas|citron|maïs|poivron jaune|pamplemousse/i],
+  ['violet', /aubergine|myrtille|raisin noir|prune|chou rouge|cassis|mûre|figue/i],
+  ['blanc', /chou-fleur|champignon|navet|panais|oignon|ail|poireau|endive|céleri/i],
+]
+
+let loading: Promise<number> | undefined
+/** Charge les ~3 200 aliments CIQUAL (fichier séparé, mis en cache hors-ligne) */
+export function loadFullFoods() {
+  loading ??= import('./ciqual-full.json').then((m) => {
+    const d = (m.default ?? m) as { k: NutrientKey[]; g: string[]; f: (string | number | null)[][] }
+    let n = 0
+    for (const row of d.f) {
+      const name = row[0] as string
+      if (localNames.has(slug(name))) continue
+      const cat = d.g[row[1] as number]
+      const per100: Nutrients = {}
+      d.k.forEach((k, i) => { const v = row[3 + i]; if (v !== null && v !== undefined) per100[k] = v as number })
+      const tags = TAG_RULES.filter(([, re]) => re.test(name) || (re.source.includes('viande') && /viande|charcut/.test(cat))).map(([t]) => t)
+      if (/poisson|mollusques/.test(cat) && !tags.includes('poisson')) tags.push('poisson')
+      if (/laitiers|fromages|crèmes|beurres|^laits/.test(cat) && !tags.includes('lactose')) tags.push('lactose')
+      const fv = (cat === 'fruits' || cat === 'légumes') && !/jus|sirop|confit|séché|chips/i.test(name)
+      const colors = fv ? [COLOR_RULES.find(([, re]) => re.test(name))?.[0] ?? 'vert'] : []
+      const portion = row[2] as number
+      FOODS.push({ id: 'ciq-' + slug(name), name, cat, per100, portion, portionLabel: `${portion} g`, tags, colors, source: 'ciqual' })
+      n++
+    }
+    return n
+  }).catch(() => 0)
+  return loading
+}
 
 export const FOOD_CATS = Array.from(new Set(FOODS.map((f) => f.cat)))

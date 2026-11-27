@@ -7,6 +7,7 @@ import { addDays, daysBetween, dkey, frDate, lastDays, parseKey } from '../lib/d
 import { mealLabel } from '../lib/nutrition'
 import { csv, reportHtml, shareFile } from '../lib/export'
 import type { MealType, SymptomLog } from '../lib/types'
+import { funLine } from '../lib/fun'
 import { cycleInfo, FLOWS, migratePeriods, rebuildPeriods, type Flow } from '../lib/cycle'
 
 const BRISTOL = [
@@ -69,7 +70,7 @@ function SymptomsToday() {
           <div className="small">🚽 Transit (échelle de Bristol)</div>
           <div className="row" style={{ gap: 4 }}>
             {BRISTOL.map((b) => (
-              <button key={b.n} onClick={() => setS({ ...s, transit: s.transit === b.n ? undefined : b.n })} className="grow center"
+              <button key={b.n} onClick={() => { setS({ ...s, transit: s.transit === b.n ? undefined : b.n }); const f = s.transit !== b.n && funLine('transit', data!.id, 0.3); if (f) useApp.getState().showToast(f, '💩') }} className="grow center"
                 style={{ padding: '6px 0', borderRadius: 12, background: s.transit === b.n ? 'var(--accent-l)' : 'var(--sand)', border: s.transit === b.n ? '2px solid var(--accent)' : '2px solid transparent' }}>
                 <div style={{ fontSize: 20 }}>{b.e}</div>
                 <div style={{ fontSize: 9 }} className="muted">{b.l}</div>
