@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useApp, XP } from '../store'
 import { useNav } from '../nav'
 import { Header } from './Today'
@@ -7,6 +7,7 @@ import { addDays, daysBetween, dkey, frDate, lastDays, parseKey } from '../lib/d
 import { mealLabel } from '../lib/nutrition'
 import { csv, reportHtml, shareFile } from '../lib/export'
 import type { MealType, SymptomLog } from '../lib/types'
+import { cycleInfo, FLOWS, migratePeriods, rebuildPeriods, type Flow } from '../lib/cycle'
 
 const BRISTOL = [
   { n: 1, e: '🪨', l: 'Très dur' },
@@ -142,63 +143,156 @@ export function MealSymptomSheet() {
   )
 }
 
+const WD = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+const FLOW_BG: Record<string, string> = { spotting: 'var(--rose-l)', leger: '#efc4c8', moyen: 'var(--rose)', abondant: 'var(--rose-d)' }
+
 function Cycle() {
-  const { data, update, updateDay } = useApp()
-  const periods = [...data!.periods].sort((a, b) => a.start.localeCompare(b.start))
-  const lengths = periods.slice(1).map((p, i) => daysBetween(periods[i].start, p.start)).filter((n) => n > 15 && n < 60)
-  const avg = lengths.length ? Math.round(lengths.reduce((a, b) => a + b, 0) / lengths.length) : 28
-  const last = periods.at(-1)
-  const next = last ? dkey(addDays(parseKey(last.start), avg)) : undefined
-  const dayIn = last ? daysBetween(last.start, dkey()) + 1 : undefined
-  const ongoing = last && !last.end
-  const phase = dayIn === undefined ? '' : dayIn <= 5 ? 'Règles' : dayIn <= 13 ? 'Phase folliculaire' : dayIn <= 16 ? 'Période d’ovulation (estimée)' : 'Phase lutéale'
-  const start = () => {
-    update((d) => d.periods.push({ start: dkey() }))
-    updateDay((d) => (d.period = d.period ?? 'moyen'))
+  const { data, update } = useApp()
+  const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
+  const [sel, setSel] = useState<string>()
+  useEffect(() => {
+    // anciennes périodes notées avant le calendrier : on les reprend une fois
+    if (data!.periods.length && !Object.values(data!.days).some((d) => d.period)) update((d) => { migratePeriods(d); rebuildPeriods(d) })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const info = cycleInfo(data!)
+  const today = dkey()
+  const todayFlow = data!.days[today]?.period
+  const setFlow = (k: string, f?: Flow) => update((d) => {
+    const day = (d.days[k] ??= { entries: [], water: 0 })
+    day.period = f
+    rebuildPeriods(d)
+  })
+  const first = (month.getDay() + 6) % 7
+  const nDays = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
+  const keys = Array.from({ length: nDays }, (_, i) => dkey(new Date(month.getFullYear(), month.getMonth(), i + 1)))
+  const predicted = (k: string) => {
+    if (!info.next || k < today) return false
+    // prochaines règles et les deux cycles suivants
+    for (let c = 0; c < 3; c++) {
+      const s = dkey(addDays(parseKey(info.next), c * info.avg))
+      const start = c === 0 && info.delay > 0 ? today : s
+      if (k >= start && k <= dkey(addDays(parseKey(start), info.avgDuration - 1))) return true
+    }
+    return false
   }
-  const end = () => update((d) => { const p = d.periods.find((x) => x.start === last!.start); if (p) p.end = dkey() })
-  // calendrier 5 semaines
-  const cal = lastDays(35, addDays(new Date(), 7))
-  const inPeriod = (k: string) => periods.some((p) => k >= p.start && k <= (p.end ?? (p === last ? dkey() : dkey(addDays(parseKey(p.start), 4)))))
-  const predicted = (k: string) => next && k >= next && k <= dkey(addDays(parseKey(next), 4))
+  const fertile = (k: string) => {
+    if (!info.ovulation || k < today) return false
+    for (let c = 0; c < 3; c++) {
+      const o = dkey(addDays(parseKey(info.ovulation), c * info.avg))
+      if (k >= dkey(addDays(parseKey(o), -2)) && k <= dkey(addDays(parseKey(o), 1))) return true
+    }
+    return false
+  }
+  const selDay = sel ? data!.days[sel] : undefined
   return (
     <div className="stack">
       <div className="card lav">
         <div className="row" style={{ gap: 14 }}>
           <div style={{ fontSize: 44 }}>🌙</div>
           <div className="grow">
-            {last ? (
+            {info.last ? (
               <>
-                <div className="h3">Jour {dayIn} du cycle</div>
-                <div className="small muted">{phase}</div>
-                {next && <div className="small">Prochaines règles estimées vers le <b>{frDate(next, { day: 'numeric', month: 'long' })}</b></div>}
+                <div className="h3">Jour {info.dayIn} du cycle</div>
+                <div className="small muted">{info.phase}</div>
+                {info.next && info.delay === 0 && <div className="small">Prochaines règles estimées vers le <b>{frDate(info.next, { day: 'numeric', month: 'long' })}</b></div>}
               </>
-            ) : <div className="small">Note le premier jour de tes règles pour commencer le suivi.</div>}
+            ) : <div className="small">Touche un jour du calendrier pour noter tes règles. Plus tu en notes, plus les prévisions sont justes.</div>}
           </div>
         </div>
+        {info.delay > 0 && (
+          <div className="card flat small" style={{ marginTop: 12, background: 'var(--rose-l)' }}>
+            ⏳ <b>Retard de {info.delay} jour{info.delay > 1 ? 's' : ''}</b> par rapport à la date estimée ({frDate(info.next!, { day: 'numeric', month: 'long' })}).
+            <div className="muted" style={{ marginTop: 4 }}>Un cycle peut varier avec le stress, la fatigue, une opération ou un traitement. Tu peux noter ce que tu ressens en touchant le jour. Si le retard dure ou t’inquiète, parles-en à ton médecin ou ton gynécologue.</div>
+          </div>
+        )}
         <div style={{ marginTop: 12 }}>
-          {ongoing ? <button className="btn block" onClick={end}>Mes règles sont terminées</button> : <button className="btn block" onClick={start}>Mes règles commencent aujourd’hui</button>}
+          {todayFlow
+            ? <button className="btn block soft" onClick={() => setSel(today)}>Règles notées aujourd’hui ✓ (modifier)</button>
+            : <button className="btn block" onClick={() => setFlow(today, 'moyen')}>J’ai mes règles aujourd’hui</button>}
         </div>
       </div>
+
       <div className="card">
-        <div className="grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 6 }}>
-          {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <div key={i} className="tiny faint center">{d}</div>)}
-          {Array.from({ length: (parseKey(cal[0]).getDay() + 6) % 7 }, (_, i) => <span key={'e' + i} />)}
-          {cal.map((k) => {
-            const today = k === dkey()
-            const p = inPeriod(k) && k <= dkey()
-            const pr = !p && predicted(k)
+        <div className="row between" style={{ marginBottom: 10 }}>
+          <button className="btn sm white" aria-label="Mois précédent" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button>
+          <div className="h3" style={{ textTransform: 'capitalize' }}>{month.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</div>
+          <button className="btn sm white" aria-label="Mois suivant" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>›</button>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 6 }}>
+          {WD.map((d, i) => <div key={i} className="tiny faint center">{d}</div>)}
+          {Array.from({ length: first }, (_, i) => <span key={'e' + i} />)}
+          {keys.map((k) => {
+            const day = data!.days[k]
+            const flow = day?.period
+            const isToday = k === today
+            const pr = !flow && predicted(k)
+            const fe = !flow && !pr && fertile(k)
+            const late = info.delay > 0 && info.next && k >= info.next && k <= today && !flow
             return (
-              <div key={k} className="center small" style={{ aspectRatio: '1', borderRadius: 12, display: 'grid', placeItems: 'center', fontWeight: today ? 800 : 500,
-                background: p ? 'var(--rose)' : pr ? 'var(--rose-l)' : 'transparent', color: p ? '#fff' : undefined, border: today ? '2px solid var(--accent)' : pr ? '1.5px dashed var(--rose)' : '2px solid transparent' }}>
+              <button key={k} onClick={() => setSel(k)} className="center small" style={{ aspectRatio: '1', borderRadius: 12, display: 'grid', placeItems: 'center', position: 'relative', fontWeight: isToday ? 800 : 500,
+                background: flow ? FLOW_BG[flow] : pr ? 'var(--rose-l)' : fe ? 'var(--lav-l)' : late ? '#fbefe0' : 'transparent',
+                color: flow && flow !== 'spotting' ? '#fff' : undefined,
+                border: isToday ? '2px solid var(--accent)' : pr ? '1.5px dashed var(--rose)' : late ? '1.5px dashed #e0b36a' : '2px solid transparent' }}>
                 {parseKey(k).getDate()}
-              </div>
+                {(day?.cycleNote || day?.symptoms?.pain) && <span style={{ position: 'absolute', bottom: 3, width: 5, height: 5, borderRadius: 9, background: flow && flow !== 'spotting' ? '#fff' : 'var(--lav-d)' }} />}
+              </button>
             )
           })}
         </div>
-        <div className="row tiny muted" style={{ marginTop: 10, gap: 12 }}><span><span className="dot" style={{ background: 'var(--rose)' }} /> Règles</span><span><span className="dot" style={{ border: '1.5px dashed var(--rose)' }} /> Prévision</span><span>Cycle moyen : {avg} j</span></div>
+        <div className="row tiny muted" style={{ marginTop: 10, gap: 10, flexWrap: 'wrap' }}>
+          <span><span className="dot" style={{ background: 'var(--rose)' }} /> Règles</span>
+          <span><span className="dot" style={{ border: '1.5px dashed var(--rose)' }} /> Prévision</span>
+          <span><span className="dot" style={{ background: 'var(--lav-l)' }} /> Fenêtre fertile (estimée)</span>
+          {info.delay > 0 && <span><span className="dot" style={{ border: '1.5px dashed #e0b36a' }} /> Retard</span>}
+          <span><span className="dot" style={{ background: 'var(--lav-d)' }} /> Note</span>
+        </div>
       </div>
-      <div className="card flat small muted">Les prévisions sont des estimations statistiques et ne sont ni un moyen de contraception ni un outil de diagnostic. En cas de douleurs de règles invalidantes, parles-en à ton gynécologue.</div>
+
+      <div className="grid3">
+        <div className="card center"><div className="h2">{info.avg} j</div><div className="tiny muted">Cycle moyen</div></div>
+        <div className="card center"><div className="h2">{info.avgDuration} j</div><div className="tiny muted">Durée des règles</div></div>
+        <div className="card center"><div className="h2">{data!.periods.length}</div><div className="tiny muted">Cycles notés</div></div>
+      </div>
+
+      {info.history.length > 0 && (
+        <div className="card">
+          <div className="h3" style={{ marginBottom: 6 }}>📖 Historique</div>
+          {info.history.slice(0, 8).map((h) => (
+            <div key={h.start} className="list-row">
+              <div className="grow">
+                <b className="small">{frDate(h.start, { day: 'numeric', month: 'long', year: 'numeric' })}</b>
+                <div className="tiny muted">Règles {h.duration} j{h.length ? ` · cycle de ${h.length} j` : ' · cycle en cours'}</div>
+              </div>
+              {h.diff !== undefined && Math.abs(h.diff) >= 3 && <span className="tiny" style={{ color: 'var(--rose-d)' }}>{h.diff > 0 ? `+${h.diff} j` : `${h.diff} j`}</span>}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Sheet open={!!sel} onClose={() => setSel(undefined)} title={sel ? frDate(sel, { weekday: 'long', day: 'numeric', month: 'long' }) : ''}>
+        {sel && (
+          <div className="stack">
+            {sel <= today ? (
+              <>
+                <div className="label">Règles ce jour-là</div>
+                <div className="chips">
+                  <button className={`chip ${!selDay?.period ? 'on' : ''}`} onClick={() => setFlow(sel, undefined)}>Pas de règles</button>
+                  {FLOWS.map((f) => <button key={f.id} className={`chip ${selDay?.period === f.id ? 'on' : ''}`} onClick={() => setFlow(sel, f.id)}>{f.emoji} {f.label}</button>)}
+                </div>
+                <div className="label">Douleurs (0 à 10)</div>
+                <Scale value={selDay?.symptoms?.pain} onChange={(v) => update((d) => { const day = (d.days[sel] ??= { entries: [], water: 0 }); day.symptoms = { ...day.symptoms, pain: v } })} />
+              </>
+            ) : <div className="small muted">Ce jour est à venir : tu peux déjà y laisser une note (rendez-vous, rappel…).</div>}
+            <div className="field"><label>Note</label>
+              <textarea className="input" key={sel} defaultValue={selDay?.cycleNote ?? ''} placeholder="Ex. : règles en retard, stress cette semaine, nouveau traitement, test fait…"
+                onBlur={(e) => { const v = e.target.value; update((d) => { const day = (d.days[sel] ??= { entries: [], water: 0 }); day.cycleNote = v || undefined }) }} />
+            </div>
+            <button className="btn" onClick={() => setSel(undefined)}>OK</button>
+          </div>
+        )}
+      </Sheet>
+
+      <div className="card flat small muted">Les prévisions sont des estimations statistiques. Elles ne sont ni un moyen de contraception ni un outil de diagnostic. En cas de douleurs invalidantes ou de cycle très irrégulier, parles-en à ton gynécologue.</div>
     </div>
   )
 }

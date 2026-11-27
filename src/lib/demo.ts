@@ -5,6 +5,7 @@ import { addDays, dkey } from './dates'
 import { foodToEntry } from './nutrition'
 import { XP } from './game'
 import type { Entry, MealType, ProfileData } from './types'
+import { rebuildPeriods } from './cycle'
 
 const MENUS: Record<MealType, string[][]> = {
   petitdej: [
@@ -74,6 +75,19 @@ export function fillDemo(d: ProfileData) {
     }
     d.xp += entries.length ? XP.meal * 3 + XP.checkin + XP.water * 5 : 0
   }
+  // deux cycles notés : le dernier montre un petit retard
+  d.settings.cycleTracking = true
+  ;[60, 31].forEach((start) => {
+    const flows = ['moyen', 'abondant', 'moyen', 'leger', 'spotting'] as const
+    flows.forEach((f, j) => {
+      const k = dkey(addDays(today, -start + j))
+      const day = (d.days[k] ??= { entries: [], water: 0 })
+      day.period = f
+      if (j < 2) day.symptoms = { ...day.symptoms, pain: 4 + j }
+    })
+  })
+  d.days[dkey(addDays(today, -1))].cycleNote = 'Toujours pas de règles, semaine stressante au travail.'
+  rebuildPeriods(d)
   d.anecdotesRead = Math.max(d.anecdotesRead, 12)
   d.quizStats.answered = Math.max(d.quizStats.answered, 14)
   d.quizStats.correct = Math.max(d.quizStats.correct, 10)

@@ -72,6 +72,7 @@ export interface DayLog {
   symptoms?: SymptomLog
   mealSymptoms?: MealSymptom[]
   period?: 'leger' | 'moyen' | 'abondant' | 'spotting'
+  cycleNote?: string
   challengeDone?: boolean
   quizDone?: boolean
   anecdoteRead?: boolean

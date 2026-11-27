@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useState, type ReactNode } from 'react'
 
 export function Ring({ value, max, size = 76, stroke = 9, color = 'var(--accent)', track = 'var(--sand)', children }: {
@@ -64,7 +65,8 @@ export function Sheet({ open, onClose, title, children, full }: { open: boolean;
     }
   }, [open])
   if (!open) return null
-  return (
+  // rendu dans <body> : la feuille passe toujours au-dessus de la barre d'onglets
+  return createPortal(
     <div className="overlay" onClick={onClose}>
       <div className={`sheet ${full ? 'full' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="grabber" />
@@ -76,7 +78,8 @@ export function Sheet({ open, onClose, title, children, full }: { open: boolean;
         )}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
