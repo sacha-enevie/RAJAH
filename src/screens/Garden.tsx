@@ -4,7 +4,7 @@ import { Header } from './Today'
 import { Rajah } from '../components/Rajah'
 import { Bar } from '../components/ui'
 import { BADGES, FAMILY_CHALLENGES } from '../data/content'
-import { PLANT_KINDS, buildSnapshot, challengeAutoDone, dailyChallenge, gardenPlants, isActive, levelName, levelOf, streak, treeStage, weeklyChallenges, type PlantKind } from '../lib/game'
+import { PLANT_KINDS, challengeAutoDone, dailyChallenge, gardenPlants, isActive, levelName, levelOf, streak, treeStage, weeklyChallenges, type PlantKind } from '../lib/game'
 import { addDays, dkey, frDate, parseKey, weekKey } from '../lib/dates'
 import { fireConfetti } from '../lib/fx'
 import type { ProfileId } from '../lib/types'
@@ -102,10 +102,11 @@ const CHEERS = [
 
 function FamilyGarden() {
   const { data, shared, updateShared, award, update } = useApp()
-  const me = data!.id
+  const test = isTest(data!.id)
+  // le jardin commun est toujours celui de Laurence et Elena ; l'espace d'essai le regarde en spectateur
+  const me: ProfileId = test ? 'laurence' : data!.id
   const other: ProfileId = partnerOf(me)
-  const test = isTest(me)
-  const mine = test ? buildSnapshot(data!) : shared.snapshots[me]
+  const mine = shared.snapshots[me]
   const theirs = shared.snapshots[other]
   const otherName = profileMeta(other).name
   const plants = [...(mine?.plants ?? []).map((p) => ({ ...p, owner: me })), ...(theirs?.plants ?? []).map((p) => ({ ...p, owner: other }))]
@@ -142,7 +143,7 @@ function FamilyGarden() {
                   {s.level !== undefined ? `Niveau ${s.level}` : 'Jardin privé'}{s.streak !== undefined ? ` · 🔥 ${s.streak}` : ''}
                   {s.waterToday !== undefined && <div>💧 {(s.waterToday / 1000).toLocaleString('fr-FR')} L aujourd’hui</div>}
                 </div>
-              ) : <div className="tiny muted">{i === 1 ? 'Pas encore d’espace sur cet appareil' : '—'}</div>}
+              ) : <div className="tiny muted">Pas encore d’espace sur cet appareil</div>}
             </div>
           )
         })}
@@ -173,7 +174,7 @@ function FamilyGarden() {
         <div className="h3" style={{ marginBottom: 8 }}>💌 Envoyer un encouragement à {otherName}</div>
         <div className="chips">{CHEERS.map((c) => <button key={c.text} className="chip" onClick={() => sendCheer(c)}>{c.emoji} {c.text}</button>)}</div>
       </div>
-      {test && <div className="card tint small">🧪 Espace d’essai de Sacha : tu vois le jardin commun comme Laurence le verrait. Ton jardin n’est jamais partagé et tes encouragements ne sont pas envoyés.</div>}
+      {test && <div className="card tint small">🧪 Espace d’essai : tu vois le jardin commun de Laurence et Elena en spectateur. Ton propre jardin n’y apparaît jamais et rien n’est envoyé.</div>}
       <div className="tiny faint center">Seules les informations que chacune a choisi de partager apparaissent ici (Mon espace → Partage).</div>
     </div>
   )
