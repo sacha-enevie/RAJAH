@@ -10,7 +10,7 @@ import { NUTRIENTS, MICROS, needs, totals } from '../lib/nutrition'
 import { levelOf, streak, weekStats } from '../lib/game'
 import { weakest } from '../lib/coach'
 import { remindersIcs, shareFile } from '../lib/export'
-import { aiMode, freeText, resetAiMode, serverUrl, type AiMode } from '../lib/ai'
+import { aiMode, freeText, NOTE_LABELS, resetAiMode, serverUrl, type AiMode } from '../lib/ai'
 import { connect, mergeShared, pullShared, pullVault } from '../lib/sync'
 import type { GoalId, NutrientKey, ProfileData, Reminder } from '../lib/types'
 
@@ -234,7 +234,12 @@ function ProfileEdit() {
       <div className="field"><label>Régime</label>
         <Seg value={a.diet ?? 'omnivore'} onChange={(v) => update((d) => (d.answers.diet = v))} options={[{ id: 'omnivore', label: 'Tout' }, { id: 'flexitarien', label: 'Flexi' }, { id: 'pescetarien', label: 'Pesco' }, { id: 'vegetarien', label: 'Végé' }, { id: 'vegan', label: 'Végane' }]} />
       </div>
+      {Object.entries(NOTE_LABELS).map(([k, label]) => (
+        <div key={k} className="field"><label>Précision : {label}</label>
+          <textarea className="input" style={{ minHeight: 50 }} defaultValue={a.notes?.[k] ?? ''} onBlur={(e) => update((d) => (d.answers.notes = { ...d.answers.notes, [k]: e.target.value }))} /></div>
+      ))}
       <button className="btn" onClick={save}>Enregistrer</button>
+      <button className="btn soft" onClick={() => { useNav.getState().closeMe(); update((d) => (d.onboarded = false)) }}>🐾 Refaire le questionnaire avec Rajah</button>
     </div>
   )
 }

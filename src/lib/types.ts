@@ -95,6 +95,8 @@ export interface Answers {
   sleepHours?: number
   activity?: 'faible' | 'moderee' | 'active' | 'tres'
   motivation?: string
+  /** précisions libres écrites à chaque étape du questionnaire */
+  notes?: Record<string, string>
   diet?: 'omnivore' | 'flexitarien' | 'vegetarien' | 'vegan' | 'pescetarien'
 }
 

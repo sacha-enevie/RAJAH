@@ -181,7 +181,7 @@ export const useApp = create<State>((setState, get) => {
       const d = structuredClone(before)
       fn(d)
       postProcess(before, d)
-      setState({ data: d, phase: d.onboarded && get().phase === 'onboarding' ? 'app' : get().phase })
+      setState({ data: d, phase: d.onboarded && get().phase === 'onboarding' ? 'app' : !d.onboarded && get().phase === 'app' ? 'onboarding' : get().phase })
       persist()
     },
 

@@ -18,12 +18,12 @@ export const GOALS: { id: GoalId; label: string }[] = [
   { id: 'prise', label: '🌱 Prise de poids' },
 ]
 
-const HABITS = ['Je saute souvent le petit-déj', 'Je grignote', 'Je cuisine maison', 'Je mange souvent dehors', 'Je mange vite', 'Je bois peu d’eau', 'Je mange devant un écran', 'J’ai des horaires irréguliers']
-const FAVS = ['Pâtes', 'Riz', 'Poisson', 'Poulet', 'Légumes rôtis', 'Soupes', 'Salades', 'Fromage', 'Chocolat', 'Fruits rouges', 'Cuisine asiatique', 'Cuisine italienne', 'Cuisine orientale', 'Œufs', 'Avocat', 'Lentilles']
-const DISLIKES = ['Brocoli', 'Épinards', 'Poisson', 'Champignons', 'Chou-fleur', 'Betterave', 'Avocat', 'Lentilles', 'Tofu', 'Fromage de chèvre', 'Coriandre', 'Abats']
-const ALLERGIES = ['Gluten', 'Lactose', 'Œuf', 'Arachide', 'Fruits à coque', 'Poisson', 'Crustacés', 'Soja', 'Sésame']
-const HEALTH = ['Endométriose', 'Opération digestive récente', 'Syndrome de l’intestin irritable', 'Ménopause', 'Périménopause', 'Anémie / fer bas', 'Thyroïde', 'Diabète', 'Hypertension', 'Cholestérol', 'Migraines', 'Aucun en particulier']
-const MOTIV = ['Me sentir bien dans mon corps', 'Avoir plus d’énergie', 'Prendre soin de ma santé', 'Mieux digérer', 'Me remettre en forme', 'Partager un défi avec ma fille / ma mère', 'Apprendre à mieux manger', 'Retrouver de la sérénité']
+const HABITS = ['Je saute souvent le petit-déj', 'Il m’arrive de sauter un repas', 'Je grignote', 'Je mange tard le soir', 'J’ai souvent faim le soir', 'Je cuisine maison', 'J’ai peu de temps pour cuisiner', 'Je mange souvent dehors', 'Je commande souvent à emporter', 'Je mange à la cantine / au travail', 'Je mange souvent seule', 'Je mange en famille', 'Je mange vite', 'Je mange devant un écran', 'Je mange peu de légumes', 'Je mange peu de fruits', 'J’aime le sucré', 'J’aime le salé', 'Je bois peu d’eau', 'Je bois des sodas ou jus', 'Plusieurs cafés par jour', 'Un verre d’alcool de temps en temps', 'J’ai des horaires irréguliers', 'Je mange plus quand je suis stressée', 'J’ai peu d’appétit']
+const FAVS = ['Pâtes', 'Riz', 'Poisson', 'Poulet', 'Viande rouge', 'Légumes rôtis', 'Gratins', 'Soupes', 'Salades', 'Quiches et tartes', 'Fromage', 'Yaourts', 'Chocolat', 'Pâtisseries', 'Fruits rouges', 'Cuisine asiatique', 'Cuisine italienne', 'Cuisine orientale', 'Cuisine antillaise', 'Cuisine africaine', 'Cuisine indienne', 'Œufs', 'Avocat', 'Lentilles', 'Pois chiches', 'Patate douce', 'Fruits de mer']
+const DISLIKES = ['Brocoli', 'Épinards', 'Poisson', 'Fruits de mer', 'Champignons', 'Chou-fleur', 'Chou', 'Betterave', 'Courgette', 'Aubergine', 'Poivron', 'Avocat', 'Lentilles', 'Pois chiches', 'Tofu', 'Fromage de chèvre', 'Fromages forts', 'Coriandre', 'Oignon', 'Ail', 'Épices fortes', 'Abats', 'Porc', 'Viande rouge']
+const ALLERGIES = ['Gluten', 'Lactose', 'Œuf', 'Arachide', 'Fruits à coque', 'Poisson', 'Crustacés', 'Mollusques', 'Soja', 'Sésame', 'Moutarde', 'Céleri', 'Lupin', 'Sulfites', 'Kiwi', 'Pêche / fruits à noyau']
+const HEALTH = ['Endométriose', 'Opération digestive récente', 'Syndrome de l’intestin irritable', 'Reflux / brûlures d’estomac', 'Constipation fréquente', 'Ballonnements fréquents', 'SOPK', 'Ménopause', 'Périménopause', 'Anémie / fer bas', 'Carence en vitamine D', 'Thyroïde', 'Diabète', 'Hypertension', 'Cholestérol', 'Ostéoporose', 'Migraines', 'Fatigue chronique', 'Anxiété / stress', 'Grossesse ou allaitement', 'Traitement médical en cours', 'Aucun en particulier']
+const MOTIV = ['Me sentir bien dans mon corps', 'Avoir plus d’énergie', 'Prendre soin de ma santé', 'Mieux digérer', 'Moins de douleurs', 'Bien récupérer après mon opération', 'Me remettre en forme', 'Mieux dormir', 'Partager un défi avec ma fille / ma mère', 'Apprendre à mieux manger', 'Cuisiner plus souvent', 'Retrouver de la sérénité']
 
 const opt = (xs: string[]) => xs.map((x) => ({ id: x, label: x }))
 
@@ -34,6 +34,18 @@ function FreeAdd({ onAdd, placeholder }: { onAdd: (v: string) => void; placehold
       <input className="input" value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} />
       <button className="btn sm soft" type="submit">Ajouter</button>
     </form>
+  )
+}
+
+/** Une précision libre, propre à chaque question */
+function Precision({ value, onChange, placeholder }: { value?: string; onChange: (v: string) => void; placeholder: string }) {
+  const [open, setOpen] = useState(!!value)
+  if (!open) return <button className="chip" style={{ alignSelf: 'flex-start' }} onClick={() => setOpen(true)}>✏️ Ajouter une précision</button>
+  return (
+    <div className="field">
+      <label>Une précision ? (facultatif)</label>
+      <textarea className="input" style={{ minHeight: 70 }} value={value ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} autoFocus={!value} />
+    </div>
   )
 }
 
@@ -49,6 +61,7 @@ export function Onboarding() {
   const [coat, setCoat] = useState(data!.settings.rajahCoat)
   const set = (p: Partial<Answers>) => setA((x) => ({ ...x, ...p }))
   const name = data!.name
+  const note = (k: string, placeholder: string) => <Precision value={a.notes?.[k]} placeholder={placeholder} onChange={(v) => setA((x) => ({ ...x, notes: { ...x.notes, [k]: v } }))} />
 
   const custom = (list: string[], base: string[]) => list.filter((x) => !base.includes(x))
 
@@ -95,6 +108,7 @@ export function Onboarding() {
         <div className="stack">
           <Chips options={GOALS.filter((g) => !(recovery.enabled && g.id === 'perte'))} value={a.goals} onChange={(v) => set({ goals: v as GoalId[] })} />
           {a.goals.includes('perte') && <div className="card sand small">🌿 Ici, la perte de poids est toujours progressive : Rajah ne valorise jamais la privation ni la vitesse, seulement les habitudes qui te font du bien.</div>}
+          {note('goals', 'Ex. : retrouver de l’énergie l’après-midi, préparer un événement…')}
         </div>
       ),
     },
@@ -106,7 +120,9 @@ export function Onboarding() {
           <Chips multi={false} options={[{ id: 'omnivore', label: 'Je mange de tout' }, { id: 'flexitarien', label: 'Flexitarienne' }, { id: 'pescetarien', label: 'Pescétarienne' }, { id: 'vegetarien', label: 'Végétarienne' }, { id: 'vegan', label: 'Végane' }]}
             value={a.diet ? [a.diet] : []} onChange={(v) => set({ diet: v[0] as Answers['diet'] })} />
           <div className="label" style={{ marginTop: 6 }}>Mes habitudes</div>
-          <Chips options={opt(HABITS)} value={a.habits} onChange={(v) => set({ habits: v })} />
+          <Chips options={opt([...HABITS, ...custom(a.habits, HABITS)])} value={a.habits} onChange={(v) => set({ habits: v })} />
+          <FreeAdd placeholder="Une autre habitude…" onAdd={(v) => set({ habits: [...a.habits, v] })} />
+          {note('eating', 'Ex. : je ne mange pas de porc, je jeûne pendant le Ramadan, je travaille de nuit…')}
         </div>
       ),
     },
@@ -117,6 +133,7 @@ export function Onboarding() {
         <div className="stack">
           <Chips options={opt([...FAVS, ...custom(a.favorites, FAVS)])} value={a.favorites} onChange={(v) => set({ favorites: v })} />
           <FreeAdd placeholder="Un autre plat…" onAdd={(v) => set({ favorites: [...a.favorites, v] })} />
+          {note('favorites', 'Ex. : le poulet basquaise de maman, les plats pas trop épicés…')}
         </div>
       ),
     },
@@ -126,6 +143,7 @@ export function Onboarding() {
         <div className="stack">
           <Chips options={opt([...DISLIKES, ...custom(a.dislikes, DISLIKES)])} value={a.dislikes} onChange={(v) => set({ dislikes: v })} />
           <FreeAdd placeholder="Un autre aliment…" onAdd={(v) => set({ dislikes: [...a.dislikes, v] })} />
+          {note('dislikes', 'Ex. : j’aime les tomates cuites mais pas crues…')}
         </div>
       ),
     },
@@ -138,6 +156,7 @@ export function Onboarding() {
           <div className="label" style={{ marginTop: 6 }}>Intolérances</div>
           <Chips options={opt(['Lactose', 'Gluten', 'FODMAP', 'Fructose', 'Histamine', ...custom(a.intolerances, ['Lactose', 'Gluten', 'FODMAP', 'Fructose', 'Histamine'])])} value={a.intolerances} onChange={(v) => set({ intolerances: v })} />
           <FreeAdd placeholder="Autre allergie ou intolérance…" onAdd={(v) => set({ allergies: [...a.allergies, v] })} />
+          {note('allergies', 'Ex. : réaction légère au kiwi cru, allergie confirmée par un allergologue…')}
         </div>
       ),
     },
@@ -145,7 +164,7 @@ export function Onboarding() {
       say: 'Y a-t-il quelque chose sur ta santé que je devrais savoir pour bien t’accompagner ? Je ne poserai jamais de diagnostic : je m’adapte, c’est tout.',
       body: (
         <div className="stack">
-          <Chips options={opt(HEALTH)} value={a.health} onChange={(v) => {
+          <Chips options={opt([...HEALTH, ...custom(a.health, HEALTH)])} value={a.health} onChange={(v) => {
             set({ health: v })
             if (v.includes('Opération digestive récente') && !a.health.includes('Opération digestive récente')) setRecovery((r) => ({ ...r, enabled: true, since: r.since ?? dkey() }))
             if ((v.includes('Ménopause') || v.includes('Périménopause')) && !menopause) setMenopause(true)
@@ -156,6 +175,8 @@ export function Onboarding() {
             <SettingRow emoji="🌸" title="Suivi de la ménopause" desc="Bouffées de chaleur, sommeil, humeur" on={menopause} onChange={setMenopause} />
             <SettingRow emoji="🩹" title="Mode récupération" desc="Après une opération ou une période fragile" on={recovery.enabled} onChange={(v) => setRecovery((r) => ({ ...r, enabled: v, since: r.since ?? dkey() }))} />
           </div>
+          <FreeAdd placeholder="Autre chose sur ma santé…" onAdd={(v) => set({ health: [...a.health, v] })} />
+          {note('health', 'Ex. : traitement en cours, date de l’opération, ce que mon médecin m’a conseillé…')}
           {recovery.enabled && (
             <div className="card lav stack" style={{ gap: 10 }}>
               <b>🩹 Mode récupération</b>
@@ -178,12 +199,18 @@ export function Onboarding() {
           <Seg value={String(a.sleepHours ?? '')} options={['5', '6', '7', '8', '9'].map((h) => ({ id: h, label: h === '5' ? '≤5 h' : h === '9' ? '9 h+' : h + ' h' }))} onChange={(v) => set({ sleepHours: Number(v) })} />
           <div className="label" style={{ marginTop: 6 }}>Ton activité physique</div>
           <Chips multi={false} options={[{ id: 'faible', label: '🛋️ Plutôt calme' }, { id: 'moderee', label: '🚶‍♀️ Modérée' }, { id: 'active', label: '🚴‍♀️ Active' }, { id: 'tres', label: '🏃‍♀️ Très active' }]} value={a.activity ? [a.activity] : []} onChange={(v) => set({ activity: v[0] as Answers['activity'] })} />
+          {note('sleep', 'Ex. : je me réveille la nuit, je marche 30 min pour aller au travail, j’aime le yoga…')}
         </div>
       ),
     },
     {
       say: 'Dernière question : qu’est-ce qui te motive ?',
-      body: <Chips multi={false} options={opt(MOTIV)} value={a.motivation ? [a.motivation] : []} onChange={(v) => set({ motivation: v[0] })} />,
+      body: (
+        <div className="stack">
+          <Chips multi={false} options={opt(MOTIV)} value={a.motivation ? [a.motivation] : []} onChange={(v) => set({ motivation: v[0] })} />
+          {note('motivation', 'Dis-le avec tes mots, je m’en souviendrai pour t’encourager.')}
+        </div>
+      ),
     },
     {
       say: 'Et moi, comment veux-tu que je sois ? Choisis ma robe !',

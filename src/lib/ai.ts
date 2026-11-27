@@ -62,6 +62,8 @@ Règles impératives :
 - Tu ne culpabilises jamais. Tu restes attentif aux signes de rapport difficile à la nourriture et tu orientes avec douceur vers un professionnel si besoin.`
 
 /** Résumé du profil et des 7 derniers jours, transmis au coach */
+export const NOTE_LABELS: Record<string, string> = { goals: 'objectifs', eating: 'alimentation au quotidien', favorites: 'plats préférés', dislikes: 'ce que je n’aime pas', allergies: 'allergies et intolérances', health: 'santé', sleep: 'sommeil et activité', motivation: 'motivation' }
+
 export function profileContext(p: ProfileData) {
   const a = p.answers
   const r = p.settings.recovery
@@ -84,6 +86,9 @@ export function profileContext(p: ProfileData) {
     a.allergies.length ? `ALLERGIES : ${a.allergies.join(', ')}.` : '',
     a.intolerances.length ? `Intolérances : ${a.intolerances.join(', ')}.` : '',
     a.health.length ? `Contexte santé déclaré : ${a.health.join(', ')}.` : '',
+    a.habits.length ? `Habitudes : ${a.habits.join(', ')}.` : '',
+    a.motivation ? `Motivation : ${a.motivation}.` : '',
+    ...Object.entries(a.notes ?? {}).filter(([, v]) => v.trim()).map(([k, v]) => `Précision (${NOTE_LABELS[k] ?? k}) : « ${v.trim().slice(0, 500)} ».`),
     r.enabled
       ? `MODE RÉCUPÉRATION ACTIF. Consignes des médecins notées : « ${r.doctorNotes || 'non renseignées'} ». ${r.smallMeals ? 'Petits repas fractionnés. ' : ''}${r.softTextures ? 'Textures douces. ' : ''}${r.lowFiberPhase ? 'Phase pauvre en fibres prescrite. ' : ''}${r.avoid.length ? 'À éviter selon les médecins : ' + r.avoid.join(', ') + '.' : ''}`
       : '',
