@@ -101,7 +101,7 @@ export function RecipeSheet({ r, onClose }: { r: Recipe; onClose: () => void }) 
   )
 }
 
-function Menus() {
+export function Menus() {
   const { data, update, award } = useApp()
   const [open, setOpen] = useState<Recipe | null>(null)
   const menu = data!.menu
@@ -145,7 +145,7 @@ function Menus() {
   )
 }
 
-function Shopping() {
+export function Shopping() {
   const { data, update } = useApp()
   const [item, setItem] = useState('')
   const list = data!.shopping
@@ -206,7 +206,7 @@ function Shopping() {
   )
 }
 
-function Fridge({ mode }: { mode: AiMode }) {
+export function Fridge({ mode }: { mode: AiMode }) {
   const { data, update } = useApp()
   const [v, setV] = useState('')
   const [open, setOpen] = useState<Recipe | null>(null)

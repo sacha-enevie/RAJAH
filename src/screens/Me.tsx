@@ -1,3 +1,4 @@
+import { Fridge, Menus, Shopping } from './Coach'
 import { useEffect, useMemo, useState } from 'react'
 import { isTest, partnerOf, profileMeta, useApp, XP } from '../store'
 import { fillDemo } from '../lib/demo'
@@ -16,7 +17,7 @@ import type { GoalId, NutrientKey, ProfileData, Reminder } from '../lib/types'
 
 const TITLES: Record<MePage, string> = {
   menu: 'Mon espace', progress: 'Mes progrès', weekly: 'Bilan de la semaine', goals: 'Mes objectifs', reminders: 'Rappels',
-  share: 'Partage', settings: 'Réglages', about: 'À propos & connexions', sync: 'Synchronisation', profile: 'Mon profil',
+  share: 'Partage', settings: 'Réglages', about: 'À propos & connexions', sync: 'Synchronisation', profile: 'Mon profil', menus: 'Menus de la semaine', courses: 'Liste de courses', frigo: 'Idées avec mon frigo',
 }
 
 function Menu() {
@@ -25,6 +26,9 @@ function Menu() {
   const meta = profileMeta(data!.id)
   const lv = levelOf(data!.xp)
   const items: [MePage, string, string][] = [
+    ['menus', '🍽️', 'Menus de la semaine'],
+    ['courses', '🛒', 'Liste de courses (rayons Grand Frais)'],
+    ['frigo', '🧊', 'Idées avec mon frigo'],
     ['progress', '📈', 'Mes progrès et courbes'],
     ['weekly', '📊', 'Bilan de la semaine'],
     ['goals', '🎯', 'Mes objectifs'],
@@ -544,6 +548,9 @@ export function Me() {
       case 'settings': return <SettingsPage />
       case 'sync': return <Sync />
       case 'about': return <About />
+      case 'menus': return <Menus />
+      case 'courses': return <Shopping />
+      case 'frigo': return <Fridge mode="local" />
       default: return <Menu />
     }
   }, [page])

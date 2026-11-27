@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { dkey } from './lib/dates'
 
 export type Tab = 'today' | 'journal' | 'garden' | 'coach' | 'health'
-export type MePage = 'menu' | 'progress' | 'weekly' | 'goals' | 'reminders' | 'share' | 'settings' | 'about' | 'sync' | 'profile'
+export type MePage = 'menu' | 'progress' | 'weekly' | 'goals' | 'reminders' | 'share' | 'settings' | 'about' | 'sync' | 'profile' | 'menus' | 'courses' | 'frigo'
 
 interface Nav {
   tab: Tab
