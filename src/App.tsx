@@ -15,7 +15,7 @@ import { Garden } from './screens/Garden'
 import { Coach } from './screens/Coach'
 import { Health } from './screens/Health'
 import { Me } from './screens/Me'
-import { Rajah } from './components/Rajah'
+import { Duo, Rajah } from './components/Rajah'
 import { useReminders } from './lib/useReminders'
 
 const TABS: { id: Tab; label: string; ico: string }[] = [
@@ -47,7 +47,7 @@ function Overlays() {
             <span className="big-emoji">{celebration.emoji}</span>
             <div className="title">{celebration.title}</div>
             {celebration.text && <div className="muted">{celebration.text}</div>}
-            <Rajah mood="proud" size={90} coat={data?.settings.rajahCoat} />
+            {celebration.big ? <Duo mood="happy" size={80} coat={data?.settings.rajahCoat} /> : <Rajah mood="proud" size={90} coat={data?.settings.rajahCoat} />}
             <button className="btn block" onClick={() => celebrate(undefined)}>Super !</button>
           </div>
         </div>

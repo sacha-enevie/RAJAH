@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { profileMeta, useApp, XP, newDay } from '../store'
 import { useNav } from '../nav'
-import { Rajah } from '../components/Rajah'
+import { Puick, Rajah } from '../components/Rajah'
 import { Bar, MultiRing, Ring, ENERGY, MOODS } from '../components/ui'
 import { dkey, frDate, greeting, dayOfYear, weekKey } from '../lib/dates'
 import { MEALS, MICROS, NUTRIENTS, fmt, needs, suggestions, totals } from '../lib/nutrition'
@@ -357,6 +357,15 @@ function WeeklyPrompt() {
   )
 }
 
+const PUICK = ['Puick est passé te faire un câlin. Toujours fidèle au poste. 🖤', 'Puick veille sur toi avec Rajah aujourd’hui. 🖤', 'Puick te salue d’un petit coup de tête. Il est trop fidèle. 🖤', 'Psst, Puick a gardé ta place sur le canapé. 🖤']
+/** Puick passe de temps en temps (environ une heure sur trois) */
+function puickVisit() {
+  const d = new Date()
+  const x = Math.sin((dayOfYear(d) * 24 + d.getHours()) * 7.31) * 9999
+  const r = x - Math.floor(x)
+  return r < 0.33 ? PUICK[Math.floor(r * 100) % PUICK.length] : undefined
+}
+
 /** Rajah dit quoi faire maintenant, avec un seul gros bouton */
 function NextStep() {
   const { data, updateDay, award } = useApp()
@@ -386,6 +395,12 @@ function NextStep() {
         <div style={{ flex: 'none' }}><Rajah mood={mood} size={78} coat={data!.settings.rajahCoat} /></div>
         <div className="bubble grow" style={{ marginBottom: 10 }}>{say}</div>
       </div>
+      {puickVisit() && (
+        <div className="row small" style={{ gap: 10, alignItems: 'center' }}>
+          <Puick size={46} />
+          <span className="muted">{puickVisit()}</span>
+        </div>
+      )}
       {btn && <button className="btn block" onClick={btn.run}>{btn.label}</button>}
     </div>
   )

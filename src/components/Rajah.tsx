@@ -123,3 +123,24 @@ export function RajahSays({ text, mood = 'happy', coat, size = 64 }: { text: str
     </div>
   )
 }
+
+/** Puick, le chat noir amoureux de Rajah : toujours fidèle, toujours à côté */
+export function Puick({ mood = 'love', size = 80, heart = true }: { mood?: RajahMood; size?: number; heart?: boolean }) {
+  return (
+    <div style={{ position: 'relative', display: 'inline-block' }} aria-label="Puick, le chat noir">
+      <Rajah mood={mood} size={size} coat="noir" />
+      {heart && <span style={{ position: 'absolute', right: -size * 0.12, top: -size * 0.05, fontSize: size * 0.24, animation: 'float 2.6s ease-in-out infinite' }}>🖤</span>}
+    </div>
+  )
+}
+
+/** Rajah et Puick côte à côte */
+export function Duo({ size = 96, mood = 'happy', coat }: { size?: number; mood?: RajahMood; coat?: string }) {
+  return (
+    <div className="row" style={{ alignItems: 'flex-end', gap: 0, justifyContent: 'center' }}>
+      <Rajah mood={mood} size={size} coat={coat} />
+      <span style={{ fontSize: size * 0.22, margin: `0 -${size * 0.04}px ${size * 0.5}px`, animation: 'float 2.4s ease-in-out infinite' }}>❤️</span>
+      <Puick size={size * 0.9} heart={false} mood={mood === 'sleep' ? 'sleep' : 'love'} />
+    </div>
+  )
+}

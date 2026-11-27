@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { PROFILES, profileMeta, useApp } from '../store'
-import { Rajah } from '../components/Rajah'
+import { Duo } from '../components/Rajah'
 
 export function ProfilePicker() {
   const { pick, shared } = useApp()
   return (
     <div className="screen" style={{ paddingBottom: 40, minHeight: '100dvh', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
       <div className="stack" style={{ alignItems: 'center', gap: 8, marginBottom: 26 }}>
-        <Rajah mood="happy" size={140} />
+        <Duo mood="happy" size={112} />
         <div className="title" style={{ fontSize: 40 }}>Rajah</div>
         <div className="muted center" style={{ maxWidth: 300 }}>Votre compagnon santé, nutrition et bien-être. Qui est là aujourd’hui ?</div>
       </div>
