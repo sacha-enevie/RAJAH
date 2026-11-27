@@ -1,3 +1,4 @@
+import { seasonNow } from '../data/season'
 import { withFun } from '../lib/fun'
 import { useNav } from '../nav'
 import { useEffect, useRef, useState } from 'react'
@@ -17,7 +18,7 @@ function ModePill({ mode }: { mode: AiMode }) {
   return <ApiPill label={mode === 'server' ? 'IA via serveur' : 'IA Claude'} />
 }
 
-const SUGGESTED = ['Une idée pour ce soir ?', 'Mon bilan de la semaine', 'Une recette avec des courgettes ?', 'Des idées de goûter ?', 'Comment avoir plus d’énergie ?', 'Où trouver du fer ?', 'Comment mieux dormir ?', 'Comment limiter les ballonnements ?']
+const SUGGESTED = ['Une idée pour ce soir ?', 'Quoi de saison au marché ?', 'Mon bilan de la semaine', 'Une recette avec des courgettes ?', 'Des idées de goûter ?', 'Comment avoir plus d’énergie ?', 'Où trouver du fer ?', 'Comment mieux dormir ?', 'Comment limiter les ballonnements ?']
 
 function Chat({ mode }: { mode: AiMode }) {
   const { data, update } = useApp()
@@ -148,10 +149,17 @@ function Shopping() {
   const { data, update } = useApp()
   const [item, setItem] = useState('')
   const list = data!.shopping
-  const rayons = [...new Set(list.map((i) => i.rayon))]
+  // rangée comme les rayons d'un marché frais (Grand Frais : primeur, crèmerie, boucherie, poissonnerie, épicerie du monde…)
+  const ORDER = ['🥬 Fruits & légumes frais', '🧀 Crèmerie & fromagerie', '🥩 Boucherie', '🐟 Poissonnerie', '🥖 Boulangerie', '🫙 Épicerie fine & du monde', '❄️ Surgelés', '📝 Autres']
+  const section = (i: { name: string; rayon: string }) =>
+    i.rayon === 'Fruits & légumes' ? ORDER[0] : i.rayon === 'Frais' ? ORDER[1]
+      : i.rayon === 'Boucherie & poisson' ? (/(saumon|cabillaud|thon|poisson|crevette|sardine|colin|truite|maquereau|moule|crabe)/i.test(i.name) ? ORDER[3] : ORDER[2])
+      : i.rayon === 'Boulangerie' ? ORDER[4] : i.rayon === 'Épicerie' ? ORDER[5] : i.rayon === 'Surgelés' ? ORDER[6] : ORDER[7]
+  const rayons = ORDER.filter((r) => list.some((i) => section(i) === r))
+  const season = seasonNow()
   const left = list.filter((i) => !i.checked).length
   const share = async () => {
-    const txt = rayons.map((r) => `${r}\n` + list.filter((i) => i.rayon === r && !i.checked).map((i) => `• ${i.name}${i.qty ? ' (' + i.qty + ')' : ''}`).join('\n')).join('\n\n')
+    const txt = rayons.map((r) => `${r}\n` + list.filter((i) => section(i) === r && !i.checked).map((i) => `• ${i.name}${i.qty ? ' (' + i.qty + ')' : ''}`).join('\n')).join('\n\n')
     try {
       if (navigator.share) await navigator.share({ title: 'Liste de courses Rajah', text: txt })
       else {
@@ -165,7 +173,7 @@ function Shopping() {
   return (
     <div className="stack">
       <div className="card row between">
-        <div><div className="h3">🛒 Ma liste de courses</div><div className="small muted">{left} article{left > 1 ? 's' : ''} à acheter</div></div>
+        <div><div className="h3">🛒 Ma liste de courses</div><div className="small muted">{left} article{left > 1 ? 's' : ''} à acheter · rangée par rayon, comme chez Grand Frais</div></div>
         {list.length > 0 && <button className="btn sm soft" onClick={share}>Partager</button>}
       </div>
       <form className="row" onSubmit={(e) => { e.preventDefault(); if (item.trim()) { update((d) => d.shopping.push({ name: item.trim(), rayon: 'Autres', checked: false, custom: true })); setItem('') } }}>
@@ -173,10 +181,18 @@ function Shopping() {
         <button className="btn sm" type="submit">+</button>
       </form>
       {!list.length && <div className="empty"><span className="e">🧺</span>Crée un menu de la semaine : ta liste se remplit toute seule.</div>}
+      <div className="card sage stack" style={{ gap: 8 }}>
+        <div className="h3">🌱 De saison en ce moment</div>
+        <div className="small muted">Plus de goût, plus de vitamines, et souvent moins cher au rayon primeur. Touche pour ajouter à ta liste.</div>
+        <div className="chips">{[...season.fruits, ...season.legumes].map((x) => {
+          const has = list.some((i) => i.name.toLowerCase() === x.toLowerCase())
+          return <button key={x} className={`chip xs ${has ? 'on' : ''}`} onClick={() => !has && update((d) => d.shopping.push({ name: x[0].toUpperCase() + x.slice(1), rayon: 'Fruits & légumes', checked: false, custom: true }))}>{season.fruits.includes(x) ? '🍎' : '🥦'} {x}</button>
+        })}</div>
+      </div>
       {rayons.map((r) => (
         <div key={r} className="card">
           <div className="eyebrow" style={{ marginBottom: 4 }}>{r}</div>
-          {list.map((i, idx) => i.rayon === r && (
+          {list.map((i, idx) => section(i) === r && (
             <button key={idx} className="list-row" onClick={() => update((d) => (d.shopping[idx].checked = !d.shopping[idx].checked))}>
               <span style={{ width: 24, height: 24, borderRadius: 8, border: '2px solid var(--accent)', background: i.checked ? 'var(--accent)' : 'transparent', color: '#fff', display: 'grid', placeItems: 'center', fontSize: 14, flex: 'none' }}>{i.checked ? '✓' : ''}</span>
               <span className="grow small" style={{ textDecoration: i.checked ? 'line-through' : undefined, opacity: i.checked ? 0.5 : 1 }}>{i.name}</span>

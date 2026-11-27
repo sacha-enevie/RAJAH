@@ -7,7 +7,7 @@ const STEPS = [
   { emoji: '➕', title: 'Note ce que tu manges', text: 'Touche le gros bouton + ou une assiette. Écris-le, dis-le à voix haute, prends une photo ou scanne le code-barres : je calcule tout pour toi.' },
   { emoji: '💧', title: 'Ton eau', text: 'Touche un verre chaque fois que tu bois. Facile !' },
   { emoji: '🌷', title: 'Ton jardin fleurit', text: 'Chaque bonne habitude fait pousser une fleur. Pas de privation ici : on récompense ce qui te fait du bien.' },
-  { emoji: '🐈', title: 'Je suis là pour toi', text: 'Dans l’onglet Rajah, pose-moi tes questions, demande des menus ou une recette avec ce qu’il y a dans ton frigo. L’onglet Santé garde tes ressentis et ton cycle.' },
+  { emoji: '🫶', title: 'Je veille sur toi', text: 'L’onglet Santé garde tes ressentis, ton cycle et un rapport à montrer à ton médecin. Et je suis toujours là pour t’encourager. 🐾' },
 ]
 
 export function Tour() {

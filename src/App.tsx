@@ -22,7 +22,8 @@ const TABS: { id: Tab; label: string; ico: string }[] = [
   { id: 'today', label: 'Aujourd’hui', ico: '☀️' },
   { id: 'journal', label: 'Journal', ico: '📒' },
   { id: 'garden', label: 'Jardin', ico: '🌷' },
-  { id: 'coach', label: 'Rajah', ico: '🐈' },
+  // Onglet coach mis de côté à la demande de Sacha (2026-11-27). Pour le remettre : décommenter.
+  // { id: 'coach', label: 'Rajah', ico: '🐈' },
   { id: 'health', label: 'Santé', ico: '🫶' },
 ]
 

@@ -5,6 +5,7 @@ import { addDays, dayOfYear, dkey, lastDays } from './dates'
 import { MICROS, NUTRIENTS, needs, totals } from './nutrition'
 import { slug } from '../data/foods'
 import { funLine } from './fun'
+import { seasonNow } from '../data/season'
 import type { MenuDay, NutrientKey, ProfileData, ShoppingItem } from './types'
 
 const n = (s: string) => slug(s).replace(/-/g, ' ')
@@ -275,6 +276,10 @@ export function localAnswer(p: ProfileData, q: string): string {
     return `${one(['Je suis là. 🐈 On respire ensemble : inspire 4 secondes, bloque 4, souffle 6. Trois fois.', 'Je t’envoie un gros ronron. 🐾 Une petite marche, un verre d’eau, un message à quelqu’un que tu aimes : ça aide souvent un peu.'])} Si ce poids dure ou devient lourd, parles-en à ton médecin ou à un proche. Tu n'es pas seule.`
   if (/(eau|hydrat|boire|soif)/.test(t))
     return `${one(['Aujourd’hui', 'Pour l’instant'])}, tu en es à ${Math.floor(water / 250)} verre${water >= 500 ? 's' : ''} sur ${glasses}. ${one(['Astuce de chat : une gourde à portée de patte, et un verre à chaque repas.', 'Une tisane, un thé ou une eau aromatisée maison (citron, menthe) comptent aussi !', 'Pose un verre à côté de toi maintenant, je surveille. 👀'])} 💧`
+  if (/(saison|marche|primeur|grand frais)/.test(t)) {
+    const s = seasonNow()
+    return `${one(['En ce moment, au rayon primeur :', 'De saison ce mois-ci :'])}\n🍎 Fruits : ${s.fruits.join(', ')}\n🥦 Légumes : ${s.legumes.join(', ')}\n\n${one(['Chez Grand Frais, regarde aussi le rayon épicerie du monde : pois chiches, épices, dattes, sauces… parfait pour varier sans se compliquer la vie.', 'Astuce : prends 2 légumes de saison que tu ne cuisines jamais, et demande-moi une recette avec. 😺'])}`
+  }
   if (/(menu|semaine|planning|course)/.test(t)) return one(['Va dans Rajah → Menus : je te prépare une semaine équilibrée adaptée à tes goûts, avec la liste de courses automatique. 🛒', 'Onglet Menus, bouton « Créer mon menu » : 7 jours de repas qui respectent tes goûts et tes allergies, et la liste de courses rangée par rayon. 🛒'])
   if (/(maigrir|perdre|regime|poids|grossir|kilo)/.test(t))
     return rec

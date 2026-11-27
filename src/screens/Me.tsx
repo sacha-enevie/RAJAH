@@ -495,7 +495,7 @@ function About() {
     ['🌍', 'Open Food Facts', 'Recherche de produits et code-barres', 'Internet, aucune clé'],
     ['📷', 'Scanner de code-barres', 'Caméra de l’iPhone', 'Autorisation caméra'],
     ['🎙️', 'Dictée vocale', 'Reconnaissance vocale du navigateur ou micro du clavier', 'Aucune clé'],
-    ['✦', 'Coach IA, photo d’assiette, analyse fine, bilans IA', 'Claude (Anthropic)', 'Clé Claude (ci-dessous) ou serveur Rajah'],
+    ['✦', 'Photo d’assiette, analyse fine (facultatif)', 'Claude (Anthropic)', 'Serveur Rajah'],
     ['🔄', 'Synchronisation entre iPhone', 'Serveur Rajah familial (facultatif)', 'Serveur + code d’invitation'],
   ]
   return (
@@ -514,7 +514,7 @@ function About() {
           </div>
         ))}
       </div>
-      <KeyCard onChange={() => aiMode().then(setMode)} />
+      {/* Coach IA mis de côté pour l’instant : <KeyCard onChange={() => aiMode().then(setMode)} /> */}
       <div className="card stack">
         <div className="h3">Serveur Rajah (facultatif)</div>
         <div className="small muted">Adresse du serveur qui active le coach IA et la synchronisation. La clé API reste sur le serveur, jamais dans l’app.</div>
