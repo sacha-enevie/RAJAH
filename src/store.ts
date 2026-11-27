@@ -6,11 +6,17 @@ import { loadShared, loadVault, saveShared, saveVault, deleteVault, requestPersi
 import type { DayLog, ProfileData, ProfileId, SharedSpace } from './lib/types'
 import { syncAfterSave } from './lib/sync'
 
-export const PROFILES: { id: ProfileId; name: string; color: string; soft: string; emoji: string }[] = [
+export const PROFILES: { id: ProfileId; name: string; color: string; soft: string; emoji: string; test?: boolean }[] = [
   { id: 'laurence', name: 'Laurence', color: '#8FA98A', soft: '#E4ECDF', emoji: '🌻' },
   { id: 'elena', name: 'Elena', color: '#B4A3D6', soft: '#ECE6F6', emoji: '🌸' },
+  // Espace d'essai de Sacha : pour voir l'app et noter les améliorations, sans toucher aux espaces de Laurence et Elena.
+  { id: 'sacha', name: 'Sacha', color: '#D9A5AE', soft: '#F6E4E6', emoji: '🧪', test: true },
 ]
 export const profileMeta = (id: ProfileId) => PROFILES.find((p) => p.id === id)!
+/** Profil d'essai : rien n'est partagé ni envoyé aux autres */
+export const isTest = (id?: ProfileId) => !!id && !!profileMeta(id).test
+/** La personne avec qui on partage le jardin commun */
+export const partnerOf = (id: ProfileId): ProfileId => (id === 'laurence' ? 'elena' : 'laurence')
 
 export const newDay = (): DayLog => ({ entries: [], water: 0 })
 
@@ -103,7 +109,7 @@ export const useApp = create<State>((setState, get) => {
       await saveVault(data.id, await seal(key, data))
       // instantané partagé
       const shared = structuredClone(get().shared)
-      shared.snapshots[data.id] = buildSnapshot(data)
+      if (!isTest(data.id)) shared.snapshots[data.id] = buildSnapshot(data)
       setState({ shared })
       await saveShared(shared)
       syncAfterSave(data, shared)

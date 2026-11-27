@@ -108,7 +108,7 @@ export default function App() {
     init()
   }, [init])
   return (
-    <div className={`app ${profileId === 'elena' ? 'theme-elena' : ''}`}>
+    <div className={`app ${profileId === 'elena' ? 'theme-elena' : profileId === 'sacha' ? 'theme-sacha' : ''}`}>
       {phase === 'loading' && (
         <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
           <Rajah mood="sleep" size={120} />

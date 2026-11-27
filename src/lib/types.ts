@@ -1,6 +1,6 @@
 // Modèle de données de Rajah
 
-export type ProfileId = 'laurence' | 'elena'
+export type ProfileId = 'laurence' | 'elena' | 'sacha'
 
 export type NutrientKey =
   | 'kcal' | 'prot' | 'gluc' | 'lip' | 'sucres' | 'fibres' | 'sel'

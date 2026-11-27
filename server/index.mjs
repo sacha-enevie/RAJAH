@@ -23,7 +23,7 @@ const INVITE = process.env.RAJAH_INVITE ?? ''
 const DATA = process.env.RAJAH_DATA ?? path.join(path.dirname(new URL(import.meta.url).pathname), 'data', 'rajah.json')
 const MODEL = process.env.CLAUDE_MODEL ?? 'claude-opus-5-5'
 const anthropic = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null
-const PROFILES = new Set(['laurence', 'elena'])
+const PROFILES = new Set(['laurence', 'elena', 'sacha'])
 
 // ---------- stockage JSON (suffisant pour une famille) ----------
 fs.mkdirSync(path.dirname(DATA), { recursive: true })

@@ -32,6 +32,11 @@
   color-scheme: light;
 }
 
+.theme-sacha {
+  --accent: #D9A5AE;
+  --accent-d: #B97C88;
+  --accent-l: #F6E4E6;
+}
 .theme-elena {
   --accent: var(--lav);
   --accent-d: var(--lav-d);

@@ -15,6 +15,16 @@ export function ProfilePicker() {
         {PROFILES.map((p, i) => {
           const snap = shared.snapshots[p.id]
           return (
+            p.test ? (
+              <button key={p.id} className="card pressable row" onClick={() => pick(p.id)}
+                style={{ gridColumn: '1 / -1', padding: '12px 16px', gap: 12, background: p.soft, boxShadow: 'none', animation: `fadeUp .4s ${0.1 + i * 0.08}s both` }}>
+                <div style={{ fontSize: 30, lineHeight: 1 }}>{p.emoji}</div>
+                <div className="grow" style={{ textAlign: 'left' }}>
+                  <div className="h3">{p.name}</div>
+                  <div className="tiny muted">Espace d’essai · rien n’est partagé</div>
+                </div>
+              </button>
+            ) : (
             <button key={p.id} className="card pressable center" onClick={() => pick(p.id)}
               style={{ padding: '22px 12px', background: p.soft, boxShadow: 'none', animation: `fadeUp .4s ${0.1 + i * 0.08}s both` }}>
               <div style={{ fontSize: 52, lineHeight: 1 }}>{p.emoji}</div>
@@ -23,6 +33,7 @@ export function ProfilePicker() {
                 {shared.registered[p.id] ? (snap?.level ? `Niveau ${snap.level}` : 'Espace protégé 🔒') : 'Créer mon espace'}
               </div>
             </button>
+            )
           )
         })}
       </div>

@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
-import { profileMeta, useApp, XP } from '../store'
+import { isTest, partnerOf, profileMeta, useApp, XP } from '../store'
 import { Header } from './Today'
 import { Rajah } from '../components/Rajah'
 import { Bar } from '../components/ui'
 import { BADGES, FAMILY_CHALLENGES } from '../data/content'
-import { PLANT_KINDS, challengeAutoDone, dailyChallenge, gardenPlants, isActive, levelName, levelOf, streak, treeStage, weeklyChallenges, type PlantKind } from '../lib/game'
+import { PLANT_KINDS, buildSnapshot, challengeAutoDone, dailyChallenge, gardenPlants, isActive, levelName, levelOf, streak, treeStage, weeklyChallenges, type PlantKind } from '../lib/game'
 import { addDays, dkey, frDate, parseKey, weekKey } from '../lib/dates'
 import { fireConfetti } from '../lib/fx'
 import type { ProfileId } from '../lib/types'
@@ -103,8 +103,9 @@ const CHEERS = [
 function FamilyGarden() {
   const { data, shared, updateShared, award, update } = useApp()
   const me = data!.id
-  const other: ProfileId = me === 'laurence' ? 'elena' : 'laurence'
-  const mine = shared.snapshots[me]
+  const other: ProfileId = partnerOf(me)
+  const test = isTest(me)
+  const mine = test ? buildSnapshot(data!) : shared.snapshots[me]
   const theirs = shared.snapshots[other]
   const otherName = profileMeta(other).name
   const plants = [...(mine?.plants ?? []).map((p) => ({ ...p, owner: me })), ...(theirs?.plants ?? []).map((p) => ({ ...p, owner: other }))]
@@ -112,12 +113,14 @@ function FamilyGarden() {
   const familyDoneCount = Object.keys(shared.familyDone).length
   const level = Math.max(1, Math.floor(((mine?.level ?? 1) + (theirs?.level ?? 1)) / 2) + Math.floor(familyDoneCount / 2))
   const sendCheer = (c: (typeof CHEERS)[number]) => {
+    if (test) return useApp.getState().showToast('Espace d’essai : rien n’est envoyé', c.emoji)
     updateShared((s) => s.cheers.push({ id: crypto.randomUUID(), from: me, to: other, emoji: c.emoji, text: c.text, at: new Date().toISOString() }))
     award(`cheer-${other}`, XP.cheer)
     update((d) => { if (!d.badges['encourage']) d.badges['encourage'] = new Date().toISOString() })
     useApp.getState().showToast(`Encouragement envoyé à ${otherName} !`, c.emoji)
   }
   const claim = (id: string) => {
+    if (test) return useApp.getState().showToast('Espace d’essai : défi non compté', '🧪')
     updateShared((s) => (s.familyDone[`${id}-${wk}`] = new Date().toISOString()))
     award(`family-${id}-${wk}`, XP.family)
     update((d) => { if (!d.badges['duo']) d.badges['duo'] = new Date().toISOString() })
@@ -170,6 +173,7 @@ function FamilyGarden() {
         <div className="h3" style={{ marginBottom: 8 }}>💌 Envoyer un encouragement à {otherName}</div>
         <div className="chips">{CHEERS.map((c) => <button key={c.text} className="chip" onClick={() => sendCheer(c)}>{c.emoji} {c.text}</button>)}</div>
       </div>
+      {test && <div className="card tint small">🧪 Espace d’essai de Sacha : tu vois le jardin commun comme Laurence le verrait. Ton jardin n’est jamais partagé et tes encouragements ne sont pas envoyés.</div>}
       <div className="tiny faint center">Seules les informations que chacune a choisi de partager apparaissent ici (Mon espace → Partage).</div>
     </div>
   )

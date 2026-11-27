@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { profileMeta, useApp, XP } from '../store'
+import { isTest, partnerOf, profileMeta, useApp, XP } from '../store'
+import { fillDemo } from '../lib/demo'
 import { useNav, type MePage } from '../nav'
 import { Rajah, COATS } from '../components/Rajah'
 import { Chips, LineChart, Seg, SettingRow, Sheet, ApiPill, Bar } from '../components/ui'
@@ -281,7 +282,7 @@ function Reminders() {
 function Share() {
   const { data, update, shared } = useApp()
   const sh = data!.settings.share
-  const other = profileMeta(data!.id === 'laurence' ? 'elena' : 'laurence').name
+  const other = profileMeta(partnerOf(data!.id)).name
   const set = (k: keyof typeof sh, v: boolean) => update((d) => (d.settings.share[k] = v))
   const rows: [keyof typeof sh, string, string, string][] = [
     ['garden', '🌷', 'Mon jardin et mon niveau', 'Pour le jardin commun'],
@@ -333,6 +334,13 @@ function SettingsPage() {
         <SettingRow emoji="🌙" title="Suivi du cycle" on={s.cycleTracking} onChange={(v) => setS({ cycleTracking: v })} />
         <SettingRow emoji="🌸" title="Suivi de la ménopause" on={s.menopauseTracking} onChange={(v) => setS({ menopauseTracking: v })} />
       </div>
+      {isTest(data!.id) && (
+        <div className="card stack">
+          <div className="h3">🧪 Espace d’essai</div>
+          <div className="small muted">Remplit ton espace avec 30 jours d’exemple (repas, eau, sommeil, humeur, ressentis) pour voir les courbes, le jardin, les badges et le bilan comme après un mois d’utilisation.</div>
+          <button className="btn" onClick={() => { update((d) => fillDemo(d)); useApp.getState().showToast('30 jours d’exemple ajoutés', '🧪') }}>Remplir avec des données d’exemple</button>
+        </div>
+      )}
       <div className="card stack">
         <div className="h3">🐈 La robe de Rajah</div>
         <div className="hscroll">
