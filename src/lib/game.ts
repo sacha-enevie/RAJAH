@@ -186,6 +186,7 @@ export function buildSnapshot(p: ProfileData): SharedSnapshot {
   if (sh.hydration) {
     snap.waterToday = today?.water ?? 0
     snap.waterGoal = p.settings.waterGoal
+    snap.waterDay = dkey()
   }
   if (sh.mood) snap.moodToday = today?.mood
   if (sh.challenges) {

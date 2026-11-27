@@ -111,6 +111,11 @@ export const useApp = create<State>((setState, get) => {
       // instantané partagé
       const shared = structuredClone(get().shared)
       if (!isTest(data.id)) shared.snapshots[data.id] = buildSnapshot(data)
+      else {
+        // l'espace d'essai ne partage que son eau, pour le défi de l'eau à trois
+        const s = buildSnapshot(data)
+        shared.snapshots[data.id] = { id: s.id, name: s.name, updatedAt: s.updatedAt, waterToday: s.waterToday, waterGoal: s.waterGoal, waterDay: s.waterDay }
+      }
       setState({ shared })
       await saveShared(shared)
       syncAfterSave(data, shared)

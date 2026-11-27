@@ -129,6 +129,7 @@ function FamilyGarden() {
   }
   return (
     <div className="stack">
+      <WaterRace />
       <Scene plants={plants} level={level} coat={data!.settings.rajahCoat} mood="happy" streakDays={Math.min(mine?.streak ?? 0, theirs?.streak ?? 0)} family />
       <div className="grid2">
         {[mine, theirs].map((s, i) => {
@@ -174,7 +175,7 @@ function FamilyGarden() {
         <div className="h3" style={{ marginBottom: 8 }}>💌 Envoyer un encouragement à {otherName}</div>
         <div className="chips">{CHEERS.map((c) => <button key={c.text} className="chip" onClick={() => sendCheer(c)}>{c.emoji} {c.text}</button>)}</div>
       </div>
-      {test && <div className="card tint small">🧪 Espace d’essai : tu vois le jardin commun de Laurence et Elena en spectateur. Ton propre jardin n’y apparaît jamais et rien n’est envoyé.</div>}
+      {test && <div className="card tint small">🧪 Espace d’essai : tu vois le jardin commun de Laurence et Elena en spectateur. Ton propre jardin n’y apparaît jamais : seule ton eau du jour participe au défi de l’eau.</div>}
       <div className="tiny faint center">Seules les informations que chacune a choisi de partager apparaissent ici (Mon espace → Partage).</div>
     </div>
   )
@@ -285,6 +286,44 @@ function Calendar() {
 }
 
 type GTab = 'mien' | 'commun' | 'defis' | 'badges' | 'calendrier'
+
+const RACERS: ProfileId[] = ['laurence', 'elena', 'sacha']
+/** Défi de l'eau à trois : chacune voit les verres des autres aujourd'hui */
+function WaterRace() {
+  const { data, shared } = useApp()
+  const today = dkey()
+  const rows = RACERS.map((id) => {
+    const m = profileMeta(id)
+    const live = id === data!.id
+    const snap = shared.snapshots[id]
+    const ml = live ? data!.days[today]?.water ?? 0 : snap?.waterDay === today ? snap.waterToday ?? 0 : snap?.waterToday !== undefined && !snap.waterDay ? 0 : undefined
+    return { id, m, ml, goal: (live ? data!.settings.waterGoal : snap?.waterGoal) ?? 1500 }
+  })
+  const best = Math.max(...rows.map((r) => r.ml ?? 0))
+  const max = Math.max(2000, best, ...rows.map((r) => r.goal))
+  const lead = rows.filter((r) => (r.ml ?? 0) === best && best > 0)
+  return (
+    <div className="card sky">
+      <div className="h3">💧 Le défi de l’eau</div>
+      <div className="small muted" style={{ marginBottom: 10 }}>{lead.length === 1 ? `${lead[0].m.name} mène la danse aujourd’hui ! ${lead[0].id === data!.id ? 'Y a pas wuesshhh. 😎' : 'Allez, un verre et on la rattrape ! 💪'}` : best ? 'Égalité parfaite, ce filsssss !' : 'Personne n’a encore bu aujourd’hui… qui ouvre le bal ?'}</div>
+      <div className="stack" style={{ gap: 10 }}>
+        {rows.map((r) => (
+          <div key={r.id} className="row" style={{ gap: 10 }}>
+            <span style={{ fontSize: 24, width: 30 }}>{(r.ml ?? 0) === best && best > 0 ? '👑' : r.m.emoji}</span>
+            <div className="grow">
+              <div className="row between small"><b>{r.m.name}{r.id === data!.id ? ' (toi)' : ''}</b>
+                <span>{r.ml === undefined ? <span className="faint">pas encore de nouvelles</span> : <><b>{Math.floor(r.ml / 250)}</b> verre{r.ml >= 500 ? 's' : ''} · {(r.ml / 1000).toLocaleString('fr-FR')} L</>}</span></div>
+              <div style={{ height: 10, borderRadius: 9, background: 'rgba(255,255,255,.7)', overflow: 'hidden', marginTop: 4 }}>
+                <div style={{ height: '100%', width: `${Math.min(100, ((r.ml ?? 0) / max) * 100)}%`, background: r.m.color, borderRadius: 9, transition: 'width .6s' }} />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="tiny faint" style={{ marginTop: 8 }}>Seule l’eau du jour est partagée ici (désactivable dans Mon espace → Ce que je partage).</div>
+    </div>
+  )
+}
 
 export function Garden() {
   const [t, setT] = useState<GTab>('mien')

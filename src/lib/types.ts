@@ -217,6 +217,8 @@ export interface SharedSnapshot {
   plants?: { kind: string; stage: number }[]
   waterToday?: number
   waterGoal?: number
+  /** jour de waterToday (aaaa-mm-jj), pour ne pas comparer l'eau d'hier */
+  waterDay?: string
   moodToday?: number
   weekCheckins?: number
   weekWaterDays?: number
