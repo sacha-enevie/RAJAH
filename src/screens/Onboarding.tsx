@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useApp } from '../store'
 import { Rajah, COATS, type RajahMood } from '../components/Rajah'
 import { Chips, Seg, SettingRow } from '../components/ui'
@@ -51,7 +51,8 @@ function Precision({ value, onChange, placeholder }: { value?: string; onChange:
 
 export function Onboarding() {
   const { data, update, award } = useApp()
-  const [step, setStep] = useState(0)
+  // on reprend là où on s'était arrêté
+  const [step, setStep] = useState(data!.onboardingStep ?? 0)
   const [a, setA] = useState<Answers>(data!.answers)
   const [cycle, setCycle] = useState(data!.settings.cycleTracking)
   const [menopause, setMenopause] = useState(data!.settings.menopauseTracking)
@@ -59,6 +60,22 @@ export function Onboarding() {
   const [showCal, setShowCal] = useState(data!.settings.showCalories)
   const [showWeight, setShowWeight] = useState(data!.settings.showWeight)
   const [coat, setCoat] = useState(data!.settings.rajahCoat)
+  // brouillon enregistré à chaque réponse : fermer l'appli ne fait rien perdre
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    update((d) => {
+      if (d.onboarded) return
+      d.answers = a
+      d.onboardingStep = step
+      d.settings.cycleTracking = cycle
+      d.settings.menopauseTracking = menopause
+      d.settings.recovery = recovery
+      d.settings.showCalories = showCal
+      d.settings.showWeight = showWeight
+      d.settings.rajahCoat = coat
+    })
+  }, [a, step, cycle, menopause, recovery, showCal, showWeight, coat]) // eslint-disable-line react-hooks/exhaustive-deps
   const set = (p: Partial<Answers>) => setA((x) => ({ ...x, ...p }))
   const name = data!.name
   const note = (k: string, placeholder: string) => <Precision value={a.notes?.[k]} placeholder={placeholder} onChange={(v) => setA((x) => ({ ...x, notes: { ...x.notes, [k]: v } }))} />
@@ -245,6 +262,7 @@ export function Onboarding() {
         d.days[k] = { ...(d.days[k] ?? { entries: [], water: 0 }), weight: a.weight }
       }
       d.onboarded = true
+      delete d.onboardingStep
     })
     setTimeout(() => award('onboarding', 20), 200)
     useApp.getState().celebrate({ emoji: '🌱', title: 'Ton jardin est planté !', text: 'Chaque bonne habitude le fera grandir. Rajah est ravi de t’accompagner.', big: true })

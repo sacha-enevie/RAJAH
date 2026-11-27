@@ -177,6 +177,8 @@ export interface ProfileData {
   tourDone?: boolean
   /** données d'exemple de l'ancien espace d'essai retirées */
   demoCleaned?: boolean
+  /** étape du questionnaire en cours (brouillon) */
+  onboardingStep?: number
   createdAt: string
   answers: Answers
   settings: Settings

@@ -103,9 +103,8 @@ interface State {
 let saveTimer: number | undefined
 
 export const useApp = create<State>((setState, get) => {
-  const persist = () => {
-    window.clearTimeout(saveTimer)
-    saveTimer = window.setTimeout(async () => {
+  const save = async () => {
+      saveTimer = undefined
       const { data, key } = get()
       if (!data || !key) return
       await saveVault(data.id, await seal(key, data))
@@ -116,8 +115,19 @@ export const useApp = create<State>((setState, get) => {
       setState({ shared })
       await saveShared(shared)
       syncAfterSave(data, shared)
-    }, 400)
   }
+  const persist = () => {
+    window.clearTimeout(saveTimer)
+    saveTimer = window.setTimeout(save, 400)
+  }
+  // iPhone : quand on quitte l'appli, on enregistre tout de suite (sans attendre)
+  const flush = () => {
+    if (saveTimer === undefined) return
+    window.clearTimeout(saveTimer)
+    save()
+  }
+  window.addEventListener('pagehide', flush)
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush())
 
   /** contrôle des nouveaux badges + passage de niveau */
   const postProcess = (before: ProfileData | undefined, d: ProfileData) => {
@@ -177,8 +187,8 @@ export const useApp = create<State>((setState, get) => {
       return true
     },
 
-    lock: () => setState({ key: undefined, data: undefined, phase: 'pin-enter' }),
-    switchProfile: () => setState({ key: undefined, data: undefined, profileId: undefined, phase: 'pick' }),
+    lock: () => (flush(), setState({ key: undefined, data: undefined, phase: 'pin-enter' })),
+    switchProfile: () => (flush(), setState({ key: undefined, data: undefined, profileId: undefined, phase: 'pick' })),
 
     update: (fn) => {
       const before = get().data
