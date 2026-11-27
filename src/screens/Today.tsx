@@ -4,7 +4,8 @@ import { useNav } from '../nav'
 import { Rajah } from '../components/Rajah'
 import { Bar, MultiRing, Ring, ENERGY, MOODS } from '../components/ui'
 import { dkey, frDate, greeting, dayOfYear, weekKey } from '../lib/dates'
-import { MICROS, NUTRIENTS, fmt, needs, suggestions, totals } from '../lib/nutrition'
+import { MEALS, MICROS, NUTRIENTS, fmt, needs, suggestions, totals } from '../lib/nutrition'
+import { goalLabel, mainGoal, mealNow, missions } from '../lib/missions'
 import { challengeAutoDone, dailyChallenge, levelName, levelOf, streak, weeklyChallenges } from '../lib/game'
 import { encouragement, tipOfDay } from '../lib/coach'
 import { ANECDOTES } from '../data/content'
@@ -354,34 +355,155 @@ function WeeklyPrompt() {
   )
 }
 
-export function Today() {
+/** Rajah dit quoi faire maintenant, avec un seul gros bouton */
+function NextStep() {
+  const { data, updateDay, award } = useApp()
+  const day = data!.days[dkey()]
+  const now = mealNow()
+  const meal = MEALS.find((x) => x.id === now)!
+  const h = new Date().getHours()
+  const glasses = Math.floor((day?.water ?? 0) / 250)
+  const expected = Math.max(1, Math.round(((h - 8) / 12) * (data!.settings.waterGoal / 250)))
+  const mood = !day || (!day.entries.length && !day.water) ? 'idle' : (day.mood ?? 4) <= 2 ? 'love' : 'happy'
+  const openMeal = (m: string) => { useNav.getState().set({ date: dkey() }); useNav.getState().openAdd({ meal: m }) }
+  let say: string
+  let btn: { label: string; run: () => void } | undefined
+  if (!day?.entries.some((e) => e.meal === now) && !(now === 'collation' && h < 16)) {
+    say = `${now === 'petitdej' ? 'Bon matin' : 'Coucou'} ${data!.name} ! C’est l’heure du ${meal.label.toLowerCase()}. Dis-moi ce que tu manges, je m’occupe de tout calculer.`
+    btn = { label: `${meal.emoji} Noter mon ${meal.label.toLowerCase()}`, run: () => openMeal(now) }
+  } else if (glasses < expected && h >= 8) {
+    say = 'Bravo pour ton repas ! Et si on buvait un petit verre d’eau ?'
+    btn = { label: '💧 J’ai bu un verre', run: () => { updateDay((d) => (d.water += 250)); award(`water-${glasses + 1}`, XP.water) } }
+  } else if (day?.mood === undefined && h >= 17) {
+    say = 'Comment s’est passée ta journée ? Raconte-moi en 20 secondes.'
+    btn = { label: '🌤️ Ma météo du jour', run: () => useNav.getState().set({ checkin: true }) }
+  } else say = encouragement(data!)
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="row" style={{ alignItems: 'flex-end', gap: 10 }}>
+        <div style={{ flex: 'none' }}><Rajah mood={mood} size={78} coat={data!.settings.rajahCoat} /></div>
+        <div className="bubble grow" style={{ marginBottom: 10 }}>{say}</div>
+      </div>
+      {btn && <button className="btn block" onClick={btn.run}>{btn.label}</button>}
+    </div>
+  )
+}
+
+/** Mon objectif : 3 missions qui se cochent toutes seules */
+function GoalCard() {
+  const { data, award, celebrate } = useApp()
+  const list = missions(data!)
+  const done = list.filter((x) => x.done).length
+  const all = done === list.length
+  useEffect(() => {
+    if (all && !data!.days[dkey()]?.xpEvents?.['missions']) {
+      award('missions', 25)
+      celebrate({ emoji: '🌟', title: 'Missions du jour réussies !', text: 'Ton objectif avance, ton jardin aussi. Rajah est fier de toi.' })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [all])
+  const act = (a?: string) => {
+    const nav = useNav.getState()
+    if (a === 'meal') { nav.set({ date: dkey() }); nav.openAdd({ meal: mealNow() }) }
+    else if (a === 'checkin') nav.set({ checkin: true })
+    else if (a === 'feel') nav.go('health')
+    else if (a === 'water') document.getElementById('water')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    else if (a === 'challenge') document.getElementById('challenge')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+  return (
+    <div className="card">
+      <div className="row between" style={{ marginBottom: 10 }}>
+        <div>
+          <div className="eyebrow">Mon objectif</div>
+          <div className="h3">{goalLabel(mainGoal(data!))}</div>
+        </div>
+        <Ring value={done} max={list.length} size={54} stroke={7}><b>{done}/{list.length}</b></Ring>
+      </div>
+      <div className="stack" style={{ gap: 8 }}>
+        {list.map((x) => (
+          <button key={x.id} className="row pressable" onClick={() => !x.done && act(x.action)}
+            style={{ gap: 12, padding: '10px 12px', borderRadius: 16, background: x.done ? 'var(--sage-l)' : 'var(--beige)', textAlign: 'left' }}>
+            <span style={{ fontSize: 24 }}>{x.done ? '✅' : x.emoji}</span>
+            <div className="grow">
+              <div className="small bold" style={{ textDecoration: x.done ? 'line-through' : undefined, opacity: x.done ? 0.7 : 1 }}>{x.label}</div>
+              {!x.done && x.target > 1 && <Bar value={x.value} max={x.target} height={5} />}
+            </div>
+            {!x.done && <span className="faint">›</span>}
+          </button>
+        ))}
+      </div>
+      <div className="tiny faint" style={{ marginTop: 8 }}>{all ? '🌟 Tout est fait pour aujourd’hui, bravo !' : 'Elles se cochent toutes seules quand tu notes tes repas, ton eau et ta météo.'}</div>
+    </div>
+  )
+}
+
+/** Ma journée en 4 assiettes */
+function MealsCard() {
   const { data } = useApp()
   const day = data!.days[dkey()]
-  const mood = !day || (!day.entries.length && !day.water) ? 'idle' : (day.mood ?? 4) <= 2 ? 'love' : 'happy'
+  const now = mealNow()
+  const open = (m: string) => { useNav.getState().set({ date: dkey() }); useNav.getState().openAdd({ meal: m }) }
+  return (
+    <div className="card">
+      <div className="card-head">
+        <div className="h3">🍽️ Mes repas</div>
+        <button className="link small" onClick={() => { useNav.getState().set({ date: dkey() }); useNav.getState().go('journal') }}>Détail ›</button>
+      </div>
+      <div className="grid2" style={{ gap: 10 }}>
+        {MEALS.map((ml) => {
+          const items = day?.entries.filter((e) => e.meal === ml.id) ?? []
+          const isNow = ml.id === now && !items.length
+          return (
+            <button key={ml.id} className="pressable" onClick={() => open(ml.id)}
+              style={{ textAlign: 'left', padding: 12, borderRadius: 20, minHeight: 104, background: items.length ? 'var(--sage-l)' : 'var(--beige)',
+                border: isNow ? '2.5px solid var(--accent)' : '2.5px solid transparent', animation: isNow ? 'breathe 2.4s infinite' : undefined }}>
+              <div className="row between"><span style={{ fontSize: 30 }}>{ml.emoji}</span>{items.length ? <span>✅</span> : <span className="pill" style={{ background: 'var(--accent)', color: '#fff', padding: '2px 9px' }}>+</span>}</div>
+              <div className="small bold" style={{ marginTop: 4 }}>{ml.label}</div>
+              <div className="tiny muted" style={{ overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+                {items.length ? items.map((e) => e.name).join(', ') : isNow ? 'C’est le moment !' : 'Touche pour noter'}
+              </div>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function Details() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button className="btn soft block" onClick={() => setOpen(!open)}>{open ? 'Masquer le détail' : '📊 Voir le détail de mes apports'}</button>
+      {open && (<><NutritionCard /><MicrosCard /><SuggestCard /></>)}
+    </>
+  )
+}
+
+export function Today() {
+  const { data } = useApp()
   return (
     <div className="screen stack">
       <Header />
-      <div className="row" style={{ alignItems: 'flex-end', gap: 10 }}>
-        <div style={{ flex: 'none' }}><Rajah mood={mood} size={78} coat={data!.settings.rajahCoat} /></div>
-        <div className="bubble grow" style={{ marginBottom: 10 }}>{encouragement(data!)}</div>
-      </div>
+      <NextStep />
       {data!.settings.recovery.enabled && (
         <div className="card lav small">🩹 <b>Mode récupération actif.</b> Rajah suit les consignes de ton équipe médicale et ne fixe aucun objectif calorique.</div>
       )}
       <CheersCard />
       <WeeklyPrompt />
-      <NutritionCard />
-      <WaterCard />
+      <GoalCard />
+      <MealsCard />
+      <div id="water"><WaterCard /></div>
+      <DiscoverCard />
       <CheckinCard />
-      <ChallengeCard />
+      <div id="challenge"><ChallengeCard /></div>
       <div className="card tint">
         <div className="eyebrow" style={{ color: 'var(--accent-d)' }}>Conseil du jour</div>
         <div style={{ marginTop: 4 }}>💡 {tipOfDay(data!)}</div>
       </div>
-      <DiscoverCard />
-      <MicrosCard />
-      <SuggestCard />
       <ProgressCard />
+      <Details />
+      <button className="link small center" style={{ margin: '4px auto 0' }} onClick={() => useApp.getState().update((d) => (d.tourDone = false))}>Revoir la visite guidée</button>
     </div>
   )
 }

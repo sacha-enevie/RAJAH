@@ -1,3 +1,4 @@
+import { Tour } from './components/Tour'
 import { useEffect, useRef } from 'react'
 import { fireConfetti } from './lib/fx'
 import { CheckinSheet } from './components/Checkin'
@@ -56,6 +57,8 @@ function Overlays() {
 
 function MainApp() {
   const { tab, go, addFood, me } = useNav()
+  const tourDone = useApp((s) => s.data?.tourDone)
+  const celebrating = useApp((s) => !!s.celebration)
   const lock = useApp((s) => s.lock)
   const minutes = useApp((s) => s.data?.settings.autoLockMin ?? 5)
   const hiddenAt = useRef<number | null>(null)
@@ -94,6 +97,7 @@ function MainApp() {
         ))}
       </nav>
       {addFood && <AddFood />}
+      {!tourDone && !celebrating && <Tour />}
       {me && <Me />}
       {useNav.getState().checkin && <CheckinSheet />}
       <QuizSheet />

@@ -173,6 +173,8 @@ export interface ProfileData {
   id: ProfileId
   name: string
   onboarded: boolean
+  /** visite guidée vue */
+  tourDone?: boolean
   createdAt: string
   answers: Answers
   settings: Settings
