@@ -6,12 +6,13 @@ import { loadShared, loadVault, saveShared, saveVault, deleteVault, requestPersi
 import type { DayLog, ProfileData, ProfileId, SharedSpace } from './lib/types'
 import { syncAfterSave } from './lib/sync'
 import { funLine } from './lib/fun'
+import { cleanDemo } from './lib/demo'
 
 export const PROFILES: { id: ProfileId; name: string; color: string; soft: string; emoji: string; test?: boolean }[] = [
   { id: 'laurence', name: 'Laurence', color: '#8FA98A', soft: '#E4ECDF', emoji: '🌻' },
   { id: 'elena', name: 'Elena', color: '#B4A3D6', soft: '#ECE6F6', emoji: '🌸' },
-  // Espace d'essai de Sacha : pour voir l'app et noter les améliorations, sans toucher aux espaces de Laurence et Elena.
-  { id: 'sacha', name: 'Sacha', color: '#D9A5AE', soft: '#F6E4E6', emoji: '🧪', test: true },
+  // Sacha : profil normal depuis le 2026-11-27 (était un espace d'essai)
+  { id: 'sacha', name: 'Sacha', color: '#D9A5AE', soft: '#F6E4E6', emoji: '🐾' },
 ]
 export const profileMeta = (id: ProfileId) => PROFILES.find((p) => p.id === id)!
 /** Profil d'essai : rien n'est partagé ni envoyé aux autres */
@@ -169,6 +170,8 @@ export const useApp = create<State>((setState, get) => {
       const sealed = await loadVault(id)
       let data = sealed ? await open<ProfileData>(key, sealed) : defaultProfile(id)
       data = { ...defaultProfile(id), ...data, settings: { ...defaultProfile(id).settings, ...data.settings } }
+      // l'ancien espace d'essai devient un profil normal : on retire les données d'exemple
+      if (id === 'sacha' && !data.demoCleaned) data = cleanDemo(structuredClone(data))
       setState({ key, salt: reg.salt, data, phase: data.onboarded ? 'app' : 'onboarding' })
       persist()
       return true

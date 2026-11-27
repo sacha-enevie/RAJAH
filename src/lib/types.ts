@@ -175,6 +175,8 @@ export interface ProfileData {
   onboarded: boolean
   /** visite guidée vue */
   tourDone?: boolean
+  /** données d'exemple de l'ancien espace d'essai retirées */
+  demoCleaned?: boolean
   createdAt: string
   answers: Answers
   settings: Settings

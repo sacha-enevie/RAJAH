@@ -3,7 +3,7 @@
 import { FOODS } from '../data/foods'
 import { addDays, dkey } from './dates'
 import { foodToEntry } from './nutrition'
-import { XP } from './game'
+import { XP, badgeChecks } from './game'
 import type { Entry, MealType, ProfileData } from './types'
 import { rebuildPeriods } from './cycle'
 
@@ -91,4 +91,19 @@ export function fillDemo(d: ProfileData) {
   d.anecdotesRead = Math.max(d.anecdotesRead, 12)
   d.quizStats.answered = Math.max(d.quizStats.answered, 14)
   d.quizStats.correct = Math.max(d.quizStats.correct, 10)
+}
+
+/** Retire les données d'exemple (jours remplis par fillDemo ou antérieurs à la création du compte) */
+export function cleanDemo(d: ProfileData): ProfileData {
+  const created = dkey(new Date(d.createdAt))
+  for (const [k, day] of Object.entries(d.days)) if (day.xpEvents?.demo || k < created) delete d.days[k]
+  rebuildPeriods(d)
+  d.xp = Object.values(d.days).reduce((s, day) => s + Object.values(day.xpEvents ?? {}).reduce((a, b) => a + b, 0), 0)
+  if (d.anecdotesRead === 12) d.anecdotesRead = 0
+  if (d.quizStats.answered === 14 && d.quizStats.correct === 10) d.quizStats = { ...d.quizStats, answered: 0, correct: 0 }
+  d.badges = {}
+  const now = new Date().toISOString()
+  for (const id of badgeChecks(d)) d.badges[id] = now
+  d.demoCleaned = true
+  return d
 }

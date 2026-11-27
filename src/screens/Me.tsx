@@ -291,7 +291,7 @@ function Reminders() {
 function Share() {
   const { data, update, shared } = useApp()
   const sh = data!.settings.share
-  const other = profileMeta(partnerOf(data!.id)).name
+  const other = data!.id === 'sacha' ? 'Laurence et Elena' : `${profileMeta(partnerOf(data!.id)).name} et Sacha`
   const set = (k: keyof typeof sh, v: boolean) => update((d) => (d.settings.share[k] = v))
   const rows: [keyof typeof sh, string, string, string][] = [
     ['garden', '🌷', 'Mon jardin et mon niveau', 'Pour le jardin commun'],

@@ -103,9 +103,10 @@ const CHEERS = [
 
 function FamilyGarden() {
   const { data, shared, updateShared, award, update } = useApp()
+  // le jardin commun et les défis duo sont ceux de Laurence et Elena ; Sacha les suit et peut encourager les deux
   const test = isTest(data!.id)
-  // le jardin commun est toujours celui de Laurence et Elena ; l'espace d'essai le regarde en spectateur
-  const me: ProfileId = test ? 'laurence' : data!.id
+  const viewer = test || data!.id === 'sacha'
+  const me: ProfileId = viewer ? 'laurence' : data!.id
   const other: ProfileId = partnerOf(me)
   const mine = shared.snapshots[me]
   const theirs = shared.snapshots[other]
@@ -114,15 +115,17 @@ function FamilyGarden() {
   const wk = weekKey()
   const familyDoneCount = Object.keys(shared.familyDone).length
   const level = Math.max(1, Math.floor(((mine?.level ?? 1) + (theirs?.level ?? 1)) / 2) + Math.floor(familyDoneCount / 2))
+  const [to, setTo] = useState<ProfileId>(viewer ? 'laurence' : other)
   const sendCheer = (c: (typeof CHEERS)[number]) => {
     if (test) return useApp.getState().showToast('Espace d’essai : rien n’est envoyé', c.emoji)
-    updateShared((s) => s.cheers.push({ id: crypto.randomUUID(), from: me, to: other, emoji: c.emoji, text: c.text, at: new Date().toISOString() }))
-    award(`cheer-${other}`, XP.cheer)
+    const target = viewer ? to : other
+    updateShared((s) => s.cheers.push({ id: crypto.randomUUID(), from: data!.id, to: target, emoji: c.emoji, text: c.text, at: new Date().toISOString() }))
+    award(`cheer-${target}`, XP.cheer)
     update((d) => { if (!d.badges['encourage']) d.badges['encourage'] = new Date().toISOString() })
-    useApp.getState().showToast(`Encouragement envoyé à ${otherName} !`, c.emoji)
+    useApp.getState().showToast(`Encouragement envoyé à ${profileMeta(target).name} !`, c.emoji)
   }
   const claim = (id: string) => {
-    if (test) return useApp.getState().showToast('Espace d’essai : défi non compté', '🧪')
+    if (viewer) return useApp.getState().showToast('Espace d’essai : défi non compté', '🧪')
     updateShared((s) => (s.familyDone[`${id}-${wk}`] = new Date().toISOString()))
     award(`family-${id}-${wk}`, XP.family)
     update((d) => { if (!d.badges['duo']) d.badges['duo'] = new Date().toISOString() })
@@ -164,7 +167,7 @@ function FamilyGarden() {
                 <div className="tiny muted" style={{ marginBottom: 6 }}>{f.detail}</div>
                 <Bar value={val} max={f.target} height={6} />
               </div>
-              {ready && !claimed && <button className="btn sm" onClick={() => claim(f.id)}>🎁</button>}
+              {ready && !claimed && !viewer && <button className="btn sm" onClick={() => claim(f.id)}>🎁</button>}
               {claimed && <span>✅</span>}
             </div>
           )
@@ -172,10 +175,11 @@ function FamilyGarden() {
         {!theirs && <div className="tiny faint" style={{ marginTop: 8 }}>Quand {otherName} aura créé son espace (sur cet appareil ou via la synchronisation), vos jardins se rejoindront ici.</div>}
       </div>
       <div className="card">
-        <div className="h3" style={{ marginBottom: 8 }}>💌 Envoyer un encouragement à {otherName}</div>
+        <div className="h3" style={{ marginBottom: 8 }}>💌 Envoyer un encouragement à {viewer ? profileMeta(to).name : otherName}</div>
+        {viewer && !test && <div className="seg" style={{ marginBottom: 10 }}>{(['laurence', 'elena'] as ProfileId[]).map((id) => <button key={id} className={to === id ? 'on' : ''} onClick={() => setTo(id)}>{profileMeta(id).emoji} {profileMeta(id).name}</button>)}</div>}
         <div className="chips">{CHEERS.map((c) => <button key={c.text} className="chip" onClick={() => sendCheer(c)}>{c.emoji} {c.text}</button>)}</div>
       </div>
-      {test && <div className="card tint small">🧪 Espace d’essai : tu vois le jardin commun de Laurence et Elena en spectateur. Ton propre jardin n’y apparaît jamais et rien n’est envoyé.</div>}
+      {viewer && <div className="card tint small">🐾 Le jardin commun et les défis duo sont ceux de Laurence et Elena : tu les suis et tu peux les encourager.</div>}
       <div className="tiny faint center">Seules les informations que chacune a choisi de partager apparaissent ici (Mon espace → Partage).</div>
     </div>
   )

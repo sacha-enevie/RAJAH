@@ -11,7 +11,7 @@ export function ProfilePicker() {
         <div className="title" style={{ fontSize: 40 }}>Rajah</div>
         <div className="muted center" style={{ maxWidth: 300 }}>Votre compagnon santé, nutrition et bien-être. Qui est là aujourd’hui ?</div>
       </div>
-      <div className="grid2">
+      <div className="grid3">
         {PROFILES.map((p, i) => {
           const snap = shared.snapshots[p.id]
           return (
@@ -26,9 +26,9 @@ export function ProfilePicker() {
               </button>
             ) : (
             <button key={p.id} className="card pressable center" onClick={() => pick(p.id)}
-              style={{ padding: '22px 12px', background: p.soft, boxShadow: 'none', animation: `fadeUp .4s ${0.1 + i * 0.08}s both` }}>
-              <div style={{ fontSize: 52, lineHeight: 1 }}>{p.emoji}</div>
-              <div className="h2" style={{ marginTop: 10 }}>{p.name}</div>
+              style={{ padding: '18px 6px', background: p.soft, boxShadow: 'none', animation: `fadeUp .4s ${0.1 + i * 0.08}s both` }}>
+              <div style={{ fontSize: 42, lineHeight: 1 }}>{p.emoji}</div>
+              <div className="h3" style={{ marginTop: 8 }}>{p.name}</div>
               <div className="small muted" style={{ marginTop: 2 }}>
                 {shared.registered[p.id] ? (snap?.level ? `Niveau ${snap.level}` : 'Espace protégé 🔒') : 'Créer mon espace'}
               </div>
